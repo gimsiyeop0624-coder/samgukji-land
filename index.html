@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'; connect-src 'self'">
+<meta name="theme-color" content="#122022">
+<meta name="description" content="한 달에 명령 몇 개로 열네 성을 다투는 턴제 전략 게임">
+<title>삼국지 땅따먹기</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-title" content="땅따먹기">
+<style>:root{--ink:#122022;--ink2:#1a2c2e;--ink3:#24393b;--line:#3b5355;--paper:#f0e6cf;--mut:#a9b8b2;--gold:#e8b64c;--red:#e4573d;--ok:#8fd19a;--serif:"Nanum Myeongjo","Noto Serif KR","Apple SD Gothic Neo",Batang,serif;--sans:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font:15px/1.45 var(--sans);word-break:keep-all;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:var(--ink3);border:1px solid var(--line);border-radius:8px;min-height:44px;min-width:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation;text-align:center}
+button:active{transform:translateY(1px)}
+button.pri{background:var(--gold);border-color:var(--gold);color:#231a05;font-weight:700}
+button[aria-disabled=true]{opacity:.48}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--serif);line-height:1.2}
+.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums}
+svg.i{width:1.25em;height:1.25em;vertical-align:-.25em;fill:currentColor}
+/* 시작 */
+#title{position:fixed;inset:0;overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));display:flex;background:linear-gradient(#0f2326,#1b3033 55%,#2a2a22)}
+#title .in{margin:auto;width:100%;max-width:980px}
+#title h1{font-size:clamp(34px,9.5vw,64px);letter-spacing:-.04em;font-weight:800}
+#title .sub{margin:6px 0 18px;color:var(--mut)}
+.range{display:block;width:100%;height:clamp(50px,11vh,110px);margin-bottom:6px}
+.lords{display:grid;gap:10px}
+.lord{display:grid;grid-template-columns:58px 1fr;gap:2px 14px;text-align:left;padding:12px 14px;align-items:center;border:2px solid var(--line);background:var(--ink2);border-radius:10px;width:100%}
+.lord .seal{grid-row:1/3;width:58px;height:58px;font-size:30px}
+.lord b{font:700 20px var(--serif)}.lord .lv{font:600 13px var(--sans);color:var(--gold);margin-left:8px}
+.lord span.d{font-size:14px;color:#d5d8cb}
+.lord[aria-checked=true]{border-color:var(--gold);background:#2b3b35}
+.seal{display:inline-grid;place-items:center;background:var(--c);color:#fff;font-family:var(--serif);font-weight:800;border-radius:7px;width:30px;height:30px;box-shadow:inset 0 0 0 2px #ffffff55;flex:none}
+.go{display:grid;gap:10px;margin-top:16px}.go button{min-height:56px;font-size:17px}
+/* 본편 */
+#game{position:fixed;inset:0;display:grid;grid-template:auto minmax(0,1fr) clamp(290px,43dvh,372px)/minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#top{display:flex;align-items:center;gap:10px;padding:4px 6px 4px 12px;background:var(--ink);font-size:14px;min-height:52px}
+#top .date{font:700 17px var(--serif);white-space:nowrap}
+#top .res{display:flex;gap:4px 10px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;line-height:1.25}#top .res span{white-space:nowrap}#top .res i{font-style:normal;color:var(--mut);font-size:12px}
+#map{position:relative;min-height:0;background:#24525a;overflow:hidden}
+#map svg{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.shore{fill:none;stroke:#3a6d72;stroke-linejoin:round}.shore.s2{stroke:#5b8c8a}.base{fill:#d8c79c}
+.cell{fill:var(--c,#999);fill-opacity:.62;stroke:#f3e8c8;stroke-width:2.2;transition:fill .5s}
+.river path{fill:none;stroke:#3f7f8e;stroke-linecap:round}.peaks path{fill:none;stroke:#3b3423;stroke-opacity:.55;stroke-linejoin:round}
+.roadb path{stroke:#2f2816;stroke-opacity:.45}.road path{stroke:#fff3d0}
+.city{cursor:pointer;outline:none}.hit{fill:transparent}.ring{fill:none;stroke:none}
+.keep path{stroke:#1d180c;stroke-width:1.3;stroke-linejoin:round}.roof{fill:var(--d)}.wall{fill:#f7ecd0}.cren{fill:none;stroke-dasharray:3 2}
+.pole{stroke:#1d180c;stroke-width:1.6}.cloth{fill:var(--c);stroke:#1d180c;stroke-width:1.1}
+.city text{text-anchor:middle;font-family:var(--sans)}.mark{fill:#fff;font-size:10.5px;font-weight:800}
+.nm,.tr{fill:#fffaf0;stroke:#1a1609;stroke-width:3.2px;paint-order:stroke;stroke-linejoin:round;font-weight:800;font-size:13px}.tr{font-size:11px;font-weight:700;fill:#ffe7a8}
+.city.own .ring{stroke:#ffe08a;stroke-width:1.6;fill:#ffe08a33}.city.sel .ring{stroke:#fff;stroke-width:3.4;fill:#ffffff40}
+.city:focus-visible .ring{stroke:var(--gold);stroke-width:4}
+.city.hint .ring{animation:pulse 1.4s infinite}@keyframes pulse{50%{stroke-width:7;stroke:#ffd34d}}
+.alarm{display:none}.alarm circle{fill:var(--red);stroke:#fff;stroke-width:1.2}.alarm text{fill:#fff;font-size:11px;font-weight:900}.city.danger .alarm{display:block}
+.arrows,.fx{pointer-events:none}.shaft{fill:none;stroke:#8e2a18;stroke-opacity:.75}.head{fill:#8e2a18;fill-opacity:.85}
+.arrow.mine .shaft{stroke:#ff3b1f;stroke-opacity:1;animation:march 1s linear infinite}.arrow.mine .head{fill:#ff3b1f;fill-opacity:1;stroke:#fff;stroke-width:2}
+@keyframes march{to{stroke-dashoffset:-36}}
+.boom{fill:none;stroke:#fff;animation:boom .8s forwards}@keyframes boom{from{r:20;stroke-width:26;opacity:1}to{r:130;stroke-width:0;opacity:0}}
+#news{position:absolute;left:8px;right:8px;top:8px;display:none;padding:10px 14px;background:#10191aee;border:1px solid var(--gold);border-radius:8px;font-weight:600;text-align:center;min-height:44px;cursor:pointer}
+#news.on{display:block}#news.big{font:700 19px var(--serif);color:var(--gold)}
+#panel{display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--ink2);border-top:2px solid var(--gold);min-height:0}
+#body{overflow:auto;padding:10px 12px;overscroll-behavior:contain}
+#foot{display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--ink)}
+#foot .pri{flex:1;min-height:56px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px}
+.badge{font:700 13px var(--sans);background:#231a05;color:var(--gold);border-radius:20px;padding:3px 10px}
+.chead{display:flex;align-items:center;gap:9px;margin-bottom:6px}.chead h2{font-size:21px;white-space:nowrap}.chead .r{margin-left:auto;font-size:14px;text-align:right}.chead button{margin:-4px -4px -4px 0;padding:0}
+.mix{display:flex;height:24px;border-radius:5px;overflow:hidden;font-size:12px;font-weight:700;background:#0c1617;margin-bottom:6px}
+.mix span{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;overflow:hidden;white-space:nowrap;color:#151205}
+.k0{background:#d9c48c}.k1{background:#dd9a6a}.k2{background:#9fc4b8}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px;margin-bottom:8px}.stats div>i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--gold) var(--v),#0c1617 var(--v))}.stats b{float:right}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}.tabs button{padding:2px;line-height:1.15;font-weight:700;border-radius:8px 8px 0 0;border-bottom:3px solid transparent}.tabs small{display:block;font-weight:500;font-size:11px;color:var(--mut)}.tabs [aria-selected=true]{background:#3a4f45;border-bottom-color:var(--gold)}
+.cmds{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.cmds.three{grid-template-columns:repeat(3,1fr)}
+.cmd{text-align:left;padding:7px 10px;min-height:54px;line-height:1.3}.cmd b{display:block}.cmd small{color:var(--mut);font-size:12px}.cmd .cost{float:right;font-size:12px;color:var(--gold);font-weight:600}
+.lab{font-size:13px;color:var(--mut);margin:9px 0 5px}
+.sugg{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;border-left:4px solid var(--gold);background:var(--ink3);padding:10px 12px;border-radius:0 8px 8px 0;margin-bottom:9px}.sugg b{font-size:16px}
+.warn{border-left:4px solid var(--red);background:#40221c;padding:9px 12px;border-radius:0 8px 8px 0;margin-bottom:8px;font-size:14px}
+.coach{padding:0 0 0 20px;margin:0 0 8px;font-size:14px}
+.olist{width:100%;border-collapse:collapse;font-size:13px}.olist th{font-weight:500;color:var(--mut);font-size:12px}.olist td,.olist th{padding:5px 2px;text-align:center;border-bottom:1px solid var(--line)}.olist td:first-child,.olist th:first-child{text-align:left;font-weight:700}
+/* 창 */
+.over{position:fixed;inset:0;background:#070d0ed9;display:grid;place-items:center;padding:14px;z-index:20;overflow:auto}
+.box{width:100%;max-width:520px;max-height:calc(100dvh - 28px);background:var(--ink2);border:1px solid var(--gold);border-radius:12px;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.box>header{padding:14px 16px 8px}.box>header h2{font-size:22px}.box>main{overflow:auto;padding:4px 16px 12px}.box>footer{display:flex;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--line)}.box>footer button{flex:1;min-height:50px}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.pick button{padding:6px 8px;font-size:14px;line-height:1.3}.pick small{display:block;color:var(--mut);font-size:12px}.pick [aria-pressed=true]{border-color:var(--gold);background:#3a4f45;box-shadow:inset 0 0 0 1px var(--gold)}
+.slide{display:grid;grid-template-columns:62px 1fr 96px;align-items:center;gap:8px;font-size:14px}.slide input{width:100%;height:44px;accent-color:var(--gold)}.slide output{text-align:right}
+.odds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.odds div{background:var(--ink3);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--mut)}.odds b{display:block;font-size:21px;color:var(--paper)}
+/* 전투 */
+#battle{position:fixed;inset:0;z-index:10;background:linear-gradient(#26383a,#1a2426 45%,#2b261b);display:grid;grid-template-rows:auto auto minmax(60px,1fr) auto auto;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));overflow:auto}
+.bh{display:flex;align-items:center;gap:8px}.bh h2{font-size:19px}.bh .quick{margin-left:auto;font-size:13.5px;padding:4px 10px}
+.pips{display:flex;gap:5px;font-size:13px;align-items:center}.pips i{width:16px;height:6px;border-radius:3px;background:#0c1617}.pips i.on{background:var(--gold)}
+.army{display:grid;gap:4px}.army .l{display:flex;align-items:center;gap:8px;font-size:14px}.army .l b.n{margin-left:auto;font-size:20px}
+.hp{height:9px;background:#0c1617;border-radius:5px;overflow:hidden;position:relative}.hp i{display:block;height:100%;background:var(--c);transition:width .35s}.hp::after{content:"";position:absolute;left:30%;top:0;bottom:0;width:2px;background:#fff}
+.tell{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-top:4px}.tell div{display:flex;align-items:center;gap:9px;background:#4a231b;border:1px solid #a54a36;border-radius:8px;padding:7px 12px;font-weight:700;font-size:19px}.tell div+div{font-size:15px;background:var(--ink3);border-color:var(--line)}.tell small{font-size:12px;font-weight:500;color:#ecc8bb;display:block}.tell svg{width:32px;height:32px}.tell div+div svg{width:22px;height:22px}
+#field{position:relative;min-height:60px;overflow:hidden;border-radius:8px;background:linear-gradient(#5b5a3e,#7a7049)}#field svg{width:100%;height:100%;display:block}
+.pop{position:absolute;font:800 25px var(--sans);text-shadow:0 2px 0 #000,0 0 6px #000;animation:rise 1.3s forwards}@keyframes rise{from{transform:translateY(12px);opacity:0}25%{opacity:1}75%{opacity:1}to{transform:translateY(-14px);opacity:0}}
+.say{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:13px;font-weight:700;text-shadow:0 1px 3px #000}
+.arms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.arms button{min-height:92px;padding:7px 4px;color:#151205;line-height:1.25;border:2px solid #0000;display:grid;justify-items:center}.arms svg{width:28px;height:28px}.arms b{font-size:17px}.arms small{font-size:12px}.arms em{font-style:normal;font-weight:800;font-size:13px;background:#151205;color:#fff;border-radius:12px;padding:1px 9px}.arms em.up{background:#1d6b35}.arms em.dn{background:#9c2c18}
+.tacs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.tacs button{padding:3px;line-height:1.2;font-size:14px;font-weight:700}.tacs small{display:block;font-size:11px;font-weight:500;color:var(--mut)}.tacs [aria-pressed=true]{border-color:var(--gold);background:#5a4715;box-shadow:inset 0 0 0 1px var(--gold)}
+#toast{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);background:#0b1213f5;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;z-index:40;max-width:92vw;width:max-content;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+.endc{text-align:center}.endc h2{font-size:38px!important;margin:6px}.endc .big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}.endc .big div{background:var(--ink3);padding:10px 4px;border-radius:8px;font-size:13px}.endc .big b{display:block;font-size:23px}
+@media (min-width:660px) and (orientation:landscape){
+#game{grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(300px,31vw,400px)}#top{grid-column:1/3}#panel{border-top:0;border-left:2px solid var(--gold)}
+.lords{grid-template-columns:repeat(3,1fr)}.go{grid-template-columns:repeat(2,1fr)}.go button:only-child{grid-column:1/3}
+#battle{padding-left:max(16px,calc(50vw - 520px));padding-right:max(16px,calc(50vw - 520px))}}
+@media (max-height:480px) and (orientation:landscape){#top{min-height:44px;padding-top:0;padding-bottom:0}.box{max-width:640px}#battle{grid-template:auto auto auto/1fr 1fr;align-content:start}#battle .bh,#battle #field{grid-column:1/3}#field{height:62px;order:3}#battle .mine{order:2}#battle .ctl{grid-column:1/3;order:4}.arms button{min-height:66px;grid-template-columns:auto auto;column-gap:6px;align-content:center}.lord{padding:8px}.range{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="t0" viewBox="0 0 24 24"><path d="M12 1.5 21 4.5V12c0 5.5-4 9-9 10.8C7 21 3 17.500 3 12V4.500Z"/><path d="M12 5v13M6.500 10h11" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none"/></symbol>
+<symbol id="t1" viewBox="0 0 24 24"><path d="M9.500 1 12 4.500c5 .8 8 5 8 10.500 0 3-.7 5.600-1.500 8H8c.3-3.500 2-5.500 3.500-7.500-2 .3-3.600 1-5 2.700L3 16.500 2.500 13 7 6.500Z"/><circle cx="9.500" cy="8.300" r="1.300" fill="#fff"/></symbol>
+<symbol id="t2" viewBox="0 0 24 24"><path d="M5 2c9 2 14 9 14 10s-5 8-14 10" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M5 2v20M1 12h20" fill="none" stroke="currentColor" stroke-width="1.700"/><path d="m23.500 12-6-3.500v7Z"/></symbol>
+</defs></svg>
+<div id="title"></div>
+<div id="game" hidden><header id="top"></header><div id="map"><div id="art"></div><div id="news" role="status"></div></div><section id="panel" aria-label="명령"><div id="body"></div><div id="foot"></div></section></div>
+<div id="battle" hidden></div><div id="modal"></div><div id="toast" role="status" aria-live="polite"></div>
+<noscript>이 게임은 자바스크립트가 켜져 있어야 해요.</noscript>
+<script>// 도시·세력·장수·규칙 숫자. 조정은 전부 이 파일에서 한다.
+(function (SG) {
+  'use strict';
+  const FACTIONS = {
+    cao: { name: '조조', mark: '조', color: '#4d7fc4', deep: '#274b80', ruler: 'caocao', capital: 'xuchang', level: '쉬움',
+      line: '넓은 땅과 강한 군대. 처음 하기 쉬워요.', trait: '기병이 많다' },
+    sun: { name: '손권', mark: '손', color: '#cf5a45', deep: '#86301f', ruler: 'sunquan', capital: 'jianye', level: '보통',
+      line: '강을 끼고 버티며 키우는 세력. 보통 난이도예요.', trait: '궁병이 많고 상업 수입 +20%' },
+    liu: { name: '유비', mark: '유', color: '#4c9b67', deep: '#23603a', ruler: 'liubei', capital: 'chengdu', level: '어려움',
+      line: '적은 성에서 시작하는 도전. 장수의 힘이 중요해요.', trait: '보병이 많고 상업 수입 +50%' },
+    lu: { name: '여포', mark: '여', color: '#9168b5', deep: '#573876', ruler: 'lubu', capital: 'xuzhou', level: '중립', neutral: true,
+      line: '성을 지키기만 하는 중립 세력.', trait: '' }
+  };
+  const C = (name, x, y, o, farm, trade) => ({ name, x, y, o, farm, trade });
+  const CITIES = {
+    yecheng: C('업', 640, 70, 'cao', 55, 50), changan: C('장안', 265, 255, 'cao', 50, 50), luoyang: C('낙양', 470, 215, 'cao', 45, 60),
+    xuchang: C('허창', 620, 320, 'cao', 55, 55), xuzhou: C('서주', 850, 265, 'lu', 50, 50), wan: C('완', 455, 400, 'cao', 50, 45),
+    runan: C('여남', 690, 475, 'cao', 50, 45), hanzhong: C('한중', 150, 430, 'liu', 55, 40), xiangyang: C('양양', 410, 570, 'liu', 55, 55),
+    shouchun: C('수춘', 850, 460, 'sun', 55, 50), jianye: C('건업', 930, 630, 'sun', 55, 70), chengdu: C('성도', 75, 700, 'liu', 65, 55),
+    jiangling: C('강릉', 390, 770, 'sun', 55, 50), chaisang: C('시상', 700, 770, 'sun', 55, 65)
+  };
+  const ROADS = [['changan', 'luoyang'], ['changan', 'hanzhong'], ['changan', 'wan'], ['luoyang', 'yecheng'], ['luoyang', 'xuchang'], ['luoyang', 'wan'],
+    ['yecheng', 'xuzhou'], ['yecheng', 'xuchang'], ['xuchang', 'wan'], ['xuchang', 'runan'], ['xuchang', 'xuzhou'], ['wan', 'xiangyang'],
+    ['runan', 'shouchun'], ['runan', 'xiangyang'], ['xuzhou', 'shouchun'], ['shouchun', 'jianye'], ['shouchun', 'chaisang'], ['jianye', 'chaisang'],
+    ['chaisang', 'jiangling'], ['jiangling', 'xiangyang'], ['jiangling', 'chengdu'], ['xiangyang', 'hanzhong'], ['hanzhong', 'chengdu']];
+  const ADJ = {};
+  for (const id in CITIES) ADJ[id] = [];
+  for (const [a, b] of ROADS) { ADJ[a].push(b); ADJ[b].push(a); }
+
+  // 능력치(통솔·무력·지력·정치·매력)는 이 게임을 위해 새로 정한 값이다. at=null 은 재야.
+  const O = (name, f, at, lead, war, wit, gov, charm) => ({ name, f, at, lead, war, wit, gov, charm });
+  const OFFICERS = {
+    caocao: O('조조', 'cao', 'xuchang', 94, 70, 90, 92, 93), xunyu: O('순욱', 'cao', 'xuchang', 45, 20, 94, 97, 86), xuchu: O('허저', 'cao', 'xuchang', 62, 95, 34, 25, 60),
+    guojia: O('곽가', 'cao', 'wan', 48, 18, 97, 80, 77), xiahoudun: O('하후돈', 'cao', 'wan', 84, 90, 58, 66, 80), caoren: O('조인', 'cao', 'runan', 88, 84, 62, 50, 74),
+    chengyu: O('정욱', 'cao', 'runan', 58, 32, 89, 82, 56), xiahouyuan: O('하후연', 'cao', 'changan', 86, 89, 55, 46, 72), xuhuang: O('서황', 'cao', 'luoyang', 85, 88, 68, 52, 70),
+    xunyou: O('순유', 'cao', 'luoyang', 60, 24, 92, 86, 72), zhangliao: O('장료', 'cao', 'yecheng', 92, 91, 76, 57, 79),
+    sunquan: O('손권', 'sun', 'jianye', 78, 66, 82, 88, 94), zhouyu: O('주유', 'sun', 'chaisang', 95, 72, 96, 86, 92), lusu: O('노숙', 'sun', 'jianye', 74, 50, 91, 93, 88),
+    chengpu: O('정보', 'sun', 'jiangling', 80, 78, 72, 64, 74), huanggai: O('황개', 'sun', 'chaisang', 79, 84, 67, 60, 76), ganning: O('감녕', 'sun', 'jiangling', 86, 93, 70, 38, 62),
+    taishici: O('태사자', 'sun', 'shouchun', 83, 93, 64, 56, 80), lumeng: O('여몽', 'sun', 'shouchun', 90, 81, 88, 74, 78),
+    liubei: O('유비', 'liu', 'chengdu', 76, 72, 74, 80, 98), guanyu: O('관우', 'liu', 'xiangyang', 95, 97, 76, 62, 93), zhangfei: O('장비', 'liu', 'hanzhong', 85, 98, 38, 28, 50),
+    zhaoyun: O('조운', 'liu', 'xiangyang', 91, 96, 77, 66, 85), zhugeliang: O('제갈량', 'liu', 'chengdu', 92, 36, 99, 96, 93), huangzhong: O('황충', 'liu', 'hanzhong', 85, 92, 62, 50, 73),
+    mizhu: O('미축', 'liu', 'chengdu', 32, 34, 66, 84, 80), jianyong: O('간옹', 'liu', 'xiangyang', 36, 36, 71, 75, 74),
+    lubu: O('여포', 'lu', 'xuzhou', 88, 100, 30, 18, 42), chengong: O('진궁', 'lu', 'xuzhou', 74, 48, 89, 82, 70), gaoshun: O('고순', 'lu', 'xuzhou', 86, 87, 56, 48, 66),
+    machao: O('마초', null, 'changan', 88, 96, 46, 32, 82), pangtong: O('방통', null, 'jiangling', 77, 34, 96, 84, 68), xushu: O('서서', null, 'xiangyang', 82, 64, 92, 80, 81),
+    zhanghe: O('장합', null, 'yecheng', 90, 88, 70, 56, 71), luxun: O('육손', null, 'jianye', 93, 68, 95, 87, 89), weiyan: O('위연', null, 'hanzhong', 82, 91, 68, 47, 38)
+  };
+  // 보병 > 기병 > 궁병 > 보병
+  const TYPES = [{ name: '보병', short: '보', beats: 1, tip: '기병에 강해요' }, { name: '기병', short: '기', beats: 2, tip: '궁병에 강해요' }, { name: '궁병', short: '궁', beats: 0, tip: '보병에 강해요' }];
+  const TACTICS = {
+    charge: { name: '돌격', tip: '주는 피해 +40%, 받는 피해 +15%' },
+    fire: { name: '화계', tip: '지력만큼 적을 추가로 태워요' },
+    hold: { name: '견고', tip: '이번 라운드 받는 피해 절반' }
+  };
+  const RULES = {
+    gold: 1000, food: 700, startTroops: { cao: 5000, sun: 5000, liu: 4000, lu: 8000 },
+    mix: { cao: [.32, .4, .28], sun: [.32, .24, .44], liu: [.46, .27, .27], lu: [.3, .45, .25] },
+    morale: 60, drill: 30, goldRate: 4, foodRate: 2.4, eat: 100, admin: .08, adminFree: 5, tradeTrait: { cao: 1, sun: 1.2, liu: 1.5, lu: 1 },
+    cost: { farm: 150, trade: 150, order: 100, recruit: 300, train: 100, talent: 100, gift: 100, move: 0, attack: 0 },
+    recruitBase: 1000, recruitMorale: 6, recruitFloor: 25,
+    shield: 3, pact: ['sun', 'liu'], pactUntil: 12,
+    aiSend: .8, aiTh: 1.0, aiEaseFrom: 36, aiEase: .01, aiFloor: .8, smallCare: 1.2, neutralBonus: 1.15, neutralCap: 9000,
+    dmg: .45, off: .1, strong: 1.5, even: 1, weak: .7, tired: .6, wall: .8, rout: .3, rounds: 6, front: .6,
+    quickSkill: .9, minAttack: 500
+  };
+  Object.assign(SG, { VERSION: '0.1.0', FACTIONS, CITIES, ROADS, ADJ, OFFICERS, TYPES, TACTICS, RULES });
+})(globalThis.SG = globalThis.SG || {});
+
+// 시드 난수. 상태(rng)는 게임 상태 안에 있어서 저장·이어하기 뒤에도 같은 결과가 나온다.
+(function (SG) {
+  'use strict';
+  const next = h => {
+    h.rng = (h.rng + 0x6D2B79F5) | 0;
+    let t = Math.imul(h.rng ^ (h.rng >>> 15), 1 | h.rng);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const shuffle = (h, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(next(h) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  SG.rng = { next, shuffle, chance: (h, p) => next(h) < p, pick: (h, a) => a[Math.floor(next(h) * a.length)] };
+})(globalThis.SG = globalThis.SG || {});
+
+// 전투. battle 객체 하나만으로 돌아가서 예측·저장·시험에 같은 코드를 쓴다.
+(function (SG) {
+  'use strict';
+  const R = SG.RULES, next = SG.rng.next;
+  const sum = t => t[0] + t[1] + t[2];
+  const match = (a, b) => SG.TYPES[a].beats === b ? R.strong : a === b ? R.even : R.weak;
+  const counter = b => SG.TYPES.findIndex(t => t.beats === b);
+  const strength = (t, k) => t[k] + R.off * (sum(t) - t[k]);
+
+  // side: 사람이 맡은 쪽('A' 공격, 'D' 수비, 'N' 없음)
+  function create(h, o) {
+    const b = { from: o.from, to: o.to, af: o.af, df: o.df, side: o.side, A: o.A.slice(), D: o.D.slice(), a0: sum(o.A), d0: sum(o.D),
+      ao: o.ao.slice(), do: o.do.slice(), am: o.am, dm: o.dm, ai: o.ai, di: o.di, round: 0, la: -1, ld: -1, ta: 0, td: 0, q: [], end: null, log: [] };
+    if (b.d0 === 0) b.end = { win: 'A', why: 'empty' };
+    else { b.q.push(roll(h, b, foe(b))); b.q.push(roll(h, b, foe(b))); }
+    return b;
+  }
+  const me = b => b.side === 'D' ? 'D' : 'A';
+  const foe = b => b.side === 'D' ? 'A' : 'D';
+  // 예고 없이 싸우는 쪽의 선택: 병력이 많은 병종일수록 자주 나온다
+  function roll(h, b, s) {
+    const t = b[s], n = sum(t); let r = next(h) * n;
+    for (let i = 0; i < 3; i++) { r -= t[i]; if (r < 0) return i; }
+    return t.indexOf(Math.max(...t));
+  }
+  function aiTactic(h, b, s) {
+    if (b[s === 'A' ? 'ta' : 'td'] || b.round < 1 || next(h) > .3) return null;
+    if ((s === 'A' ? b.ai : b.di) >= 80) return 'fire';
+    return s === 'A' ? 'charge' : 'hold';
+  }
+  function damage(h, b, s, k, e, tac, etac) {
+    const A = s === 'A', x = b[s], last = A ? b.la : b.ld;
+    let d = R.dmg * strength(x, k) * match(k, e) * (k === last ? R.tired : 1) * (A ? R.wall * b.am : b.dm) * (.9 + .2 * (h ? next(h) : .5));
+    if (tac === 'charge') d *= 1.4;
+    if (etac === 'charge') d *= 1.15;
+    if (etac === 'hold') d *= .5;
+    if (tac === 'fire') d += sum(b[A ? 'D' : 'A']) * (.05 + (A ? b.ai : b.di) / 1000);
+    return d;
+  }
+  function hit(t, dmg, k) {
+    const n = sum(t); let x = Math.min(n, Math.round(dmg)); const lost = x;
+    const y = Math.min(t[k], Math.round(x * R.front)); t[k] -= y; x -= y;
+    const left = sum(t);
+    if (left > 0 && x > 0) {
+      const total = x;
+      for (let i = 0; i < 3; i++) { const c = Math.min(t[i], Math.floor(total * t[i] / left)); t[i] -= c; x -= c; }
+      for (let i = 0; i < 3 && x > 0; i++) { const c = Math.min(t[i], x); t[i] -= c; x -= c; }
+    }
+    return lost;
+  }
+  // 한 라운드. choice = {type, tac}
+  function play(h, b, choice) {
+    if (b.end) return null;
+    const m = me(b), f = foe(b), ek = b.q[0], k = choice.type;
+    let tac = choice.tac || null; const used = m === 'A' ? 'ta' : 'td', eused = f === 'A' ? 'ta' : 'td';
+    if (tac && b[used]) tac = null;
+    const etac = aiTactic(h, b, f);
+    if (tac) b[used] = 1; if (etac) b[eused] = 1;
+    const dm = damage(h, b, m, k, ek, tac, etac), de = damage(h, b, f, ek, k, etac, tac);
+    const eLost = hit(b[f], dm, ek), mLost = hit(b[m], de, k);
+    b.la = m === 'A' ? k : ek; b.ld = m === 'A' ? ek : k; b.round++;
+    const e = { r: b.round, k, ek, tac, etac, eLost, mLost };
+    b.log.push(e);
+    const aOut = sum(b.A) < R.rout * b.a0, dOut = sum(b.D) < R.rout * b.d0;
+    if (dOut && (!aOut || sum(b.A) / b.a0 >= sum(b.D) / b.d0)) b.end = { win: 'A', why: 'rout' };
+    else if (aOut) b.end = { win: 'D', why: 'rout' };
+    else if (b.round >= R.rounds) b.end = { win: 'D', why: 'time' };
+    b.q = [b.q[1], roll(h, b, f)];
+    return e;
+  }
+  function retreat(b) { if (!b.end && b.side === 'A') b.end = { win: 'D', why: 'retreat' }; }
+
+  // 두 수 앞까지 보는 선택(예고를 다 활용)
+  function plan(b) {
+    const m = me(b), f = foe(b), [e1, e2] = b.q, T = b[m], E = b[f], w = m === 'A' ? R.wall * b.am : b.dm, w2 = f === 'A' ? R.wall * b.am : b.dm;
+    const val = (k, last, e) => strength(T, k) * match(k, e) * (k === last ? R.tired : 1) * w / Math.max(1, sum(E)) - strength(E, e) * match(e, k) * w2 / Math.max(1, sum(T));
+    let best = 0, bv = -Infinity;
+    for (let k = 0; k < 3; k++) { const v = val(k, m === 'A' ? b.la : b.ld, e1) + Math.max(val(0, k, e2), val(1, k, e2), val(2, k, e2)); if (v > bv) { bv = v; best = k; } }
+    let tac = null;
+    if (!b[m === 'A' ? 'ta' : 'td']) { const wit = m === 'A' ? b.ai : b.di; if (wit >= 75) tac = 'fire'; else if (match(best, e1) > 1) tac = 'charge'; else if (b.round >= 3) tac = 'hold'; }
+    return { type: best, tac };
+  }
+  // policy: ai(예고를 못 봄) · quick(빠른 결과) · plan(예고를 다 씀)
+  function decide(h, b, policy) {
+    if (policy === 'plan' || (policy === 'quick' && next(h) < R.quickSkill)) return plan(b);
+    return { type: roll(h, b, me(b)), tac: aiTactic(h, b, me(b)) };
+  }
+  function auto(h, b, policy) { let n = 0; while (!b.end && n++ < 20) play(h, b, decide(h, b, policy)); return b; }
+  // 게임 난수를 쓰지 않는 예측. 이길 확률과 내 병력 손실 범위(10~90%)
+  function forecast(b, policy, n) {
+    const h = { rng: 90210 + b.a0 + b.d0 * 7 + b.round }, m = me(b), now = sum(b[m]), L = []; let win = 0; n = n || 120;
+    for (let i = 0; i < n; i++) { const c = JSON.parse(JSON.stringify(b)); auto(h, c, policy); if (c.end.win === m) win++; L.push(now - sum(c[m])); }
+    L.sort((x, y) => x - y);
+    return { win: win / n, lo: L[Math.floor(n * .1)], hi: L[Math.floor(n * .9)] };
+  }
+  SG.battle = { create, play, retreat, plan, decide, auto, forecast, sum, match, counter, strength, damage, hit, me, foe };
+})(globalThis.SG = globalThis.SG || {});
+
+// 규칙. 화면·AI·시험이 모두 같은 함수(apply / endTurn / advance)를 쓴다.
+(function (SG) {
+  'use strict';
+  const R = SG.RULES, { CITIES, ADJ, OFFICERS, FACTIONS } = SG, { next, chance, shuffle } = SG.rng, B = SG.battle, sum = B.sum;
+  const CID = Object.keys(CITIES), FID = Object.keys(FACTIONS);
+  const NAMES = { farm: '농업 개발', trade: '상업 개발', order: '치안', recruit: '징병', train: '훈련', talent: '인재 찾기', gift: '하사', move: '이동', attack: '출진' };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  function newGame(player, seed) {
+    const s = { v: 1, seed: seed | 0, rng: seed | 0, month: 1, player, phase: 'player', factions: {}, cities: {}, officers: {}, left: {}, queue: [], did: {},
+      intents: [], battle: null, captives: [], log: [], result: null,
+      stats: { taken: 0, lost: 0, won: 0, fought: 0, first: null } };
+    for (const f of FID) s.factions[f] = { gold: R.gold, food: R.food, alive: true, capital: FACTIONS[f].capital };
+    for (const c of CID) { const d = CITIES[c], n = R.startTroops[d.o], m = R.mix[d.o], t = m.map(x => Math.round(n * x)); t[0] += n - sum(t);
+      s.cities[c] = { o: d.o, farm: d.farm, trade: d.trade, mor: R.morale, drill: R.drill, t, used: [] }; }
+    for (const id in OFFICERS) { const o = OFFICERS[id]; s.officers[id] = { f: o.f, c: o.at, loy: o.f ? (FACTIONS[o.f].ruler === id ? 100 : 80) : 50, st: o.f ? 'on' : 'hid' }; }
+    refill(s);
+    log(s, 'info', `${FACTIONS[player].name}의 이야기가 시작되었습니다.`);
+    makeIntents(s);
+    return s;
+  }
+  const owned = (s, f) => CID.filter(c => s.cities[c].o === f);
+  const officersIn = (s, c, f) => Object.keys(s.officers).filter(i => { const o = s.officers[i]; return o.st === 'on' && o.c === c && (!f || o.f === f); });
+  const officersOf = (s, f) => Object.keys(s.officers).filter(i => s.officers[i].st === 'on' && s.officers[i].f === f);
+  const quota = n => n >= 10 ? 5 : n >= 6 ? 4 : 3;
+  function refill(s) { for (const f of FID) { s.left[f] = FACTIONS[f].neutral ? 1 : quota(owned(s, f).length); s.did[f] = {}; } for (const c of CID) s.cities[c].used = []; }
+  function log(s, k, t, x) { const e = Object.assign({ m: s.month, k, t }, x || {}); s.log.push(e); if (s.log.length > 150) s.log.shift(); return e; }
+  const dateText = m => `${Math.floor((m - 1) / 12) + 1}년 ${(m - 1) % 12 + 1}월`;
+
+  // 충성이 낮으면 능력을 다 내지 않는다(최대 20%)
+  const stat = (s, id, k) => OFFICERS[id][k] * (.8 + .2 * s.officers[id].loy / 100);
+  const best = (s, ids, k) => ids.reduce((m, i) => Math.max(m, stat(s, i, k)), 0);
+  const bestId = (s, ids, k) => ids.reduce((m, i) => m === null || stat(s, i, k) > stat(s, m, k) ? i : m, null);
+  const helper = (s, c, k) => { const v = best(s, officersIn(s, c), k); return v || 30; };
+  const command = (s, ids, drill) => (.85 + ((best(s, ids, 'lead') || 30) + (best(s, ids, 'war') || 30)) / 200 * .3) * (1 + .1 * drill / 100);
+
+  const allied = (s, a, b, m) => (m || s.month) <= R.pactUntil && R.pact.includes(a) && R.pact.includes(b) && a !== b;
+  const shielded = (s, f, m) => f === s.player && (m || s.month) <= R.shield;
+  function linked(s, a, b) {
+    const f = s.cities[a].o, seen = { [a]: 1 }, q = [a];
+    while (q.length) { const x = q.shift(); if (x === b) return true; for (const y of ADJ[x]) if (!seen[y] && s.cities[y].o === f) { seen[y] = 1; q.push(y); } }
+    return false;
+  }
+  const income = (s, f) => { let gold = 0, food = 0, eat = 0; for (const c of owned(s, f)) { const x = s.cities[c], k = .5 + x.mor / 200; gold += Math.round(x.trade * k * R.goldRate * R.tradeTrait[f]); food += Math.round(x.farm * k * R.foodRate); eat += Math.round(sum(x.t) / R.eat); }
+    // 넓은 땅은 관리비가 든다(후반에 금이 무한정 쌓이지 않게)
+    const admin = Math.round(gold * Math.min(.6, R.admin * Math.max(0, owned(s, f).length - R.adminFree)));
+    return { tax: gold, admin, gold: gold - admin, food, eat, net: food - eat }; };
+  function talentRate(s, c) { return Math.min(.8, .3 + helper(s, c, 'charm') / 200); }
+  const recruitSize = (s, c) => Math.round(R.recruitBase * (.7 + helper(s, c, 'charm') / 200) / 10) * 10;
+  const devGain = (s, c) => 4 + Math.round(helper(s, c, 'gov') / 25);
+  const orderGain = (s, c) => 5 + Math.round(helper(s, c, 'gov') / 25);
+  const targets = s => Object.keys(s.officers).filter(i => s.officers[i].st === 'hid');
+
+  const validT = t => Array.isArray(t) && t.length === 3 && t.every(x => Number.isInteger(x) && x >= 0);
+  // 못 하는 이유(문장) 또는 null
+  function check(s, f, cmd) {
+    const c = s.cities[cmd.city], k = cmd.k;
+    if (s.phase === 'over') return '이미 끝난 게임이에요.';
+    if (s.battle) return '전투가 끝난 뒤에 할 수 있어요.';
+    if (f === s.player && s.phase !== 'player') return '지금은 다른 세력의 차례예요.';
+    if (!NAMES[k] || !c) return '알 수 없는 명령이에요.';
+    if (c.o !== f) return '내 성에서만 할 수 있어요.';
+    if (!(s.left[f] > 0)) return '이번 달 명령을 다 썼어요.';
+    if (c.used.includes(k)) return '이 성에서 이번 달에 이미 했어요.';
+    if (s.factions[f].gold < R.cost[k]) return `금이 모자라요. (${R.cost[k]} 필요)`;
+    if (k === 'farm' && c.farm >= 100) return '농업이 이미 최고예요.';
+    if (k === 'trade' && c.trade >= 100) return '상업이 이미 최고예요.';
+    if (k === 'order' && c.mor >= 100) return '민심이 이미 최고예요.';
+    if (k === 'recruit') { if (![0, 1, 2].includes(cmd.type)) return '병종을 골라 주세요.'; if (c.mor <= R.recruitFloor) return '민심이 너무 낮아요. 치안을 먼저 올리세요.'; }
+    if (k === 'train') { if (c.drill >= 100) return '훈련이 이미 최고예요.'; if (!sum(c.t)) return '훈련할 병력이 없어요.'; }
+    if (k === 'talent' && !targets(s).length) return '지금은 찾을 인재가 없어요.';
+    if (k === 'gift') { const o = s.officers[cmd.officer]; if (!o || o.st !== 'on' || o.f !== f || o.c !== cmd.city) return '이 성의 장수를 골라 주세요.'; if (o.loy >= 100) return '충성이 이미 최고예요.'; }
+    if (k === 'move' || k === 'attack') {
+      const d = s.cities[cmd.to], ids = cmd.officers || [];
+      if (!d || cmd.to === cmd.city) return '갈 곳을 골라 주세요.';
+      if (!validT(cmd.t) || cmd.t.some((x, i) => x > c.t[i])) return '병력 수를 다시 확인해 주세요.';
+      if (new Set(ids).size !== ids.length || ids.some(i => !s.officers[i] || s.officers[i].st !== 'on' || s.officers[i].f !== f || s.officers[i].c !== cmd.city)) return '이 성의 장수만 보낼 수 있어요.';
+      if (k === 'move') { if (!sum(cmd.t) && !ids.length) return '보낼 병력이나 장수를 골라 주세요.'; if (d.o !== f || !linked(s, cmd.city, cmd.to)) return '이어진 내 성으로만 갈 수 있어요.'; }
+      else {
+        if (d.o === f) return '내 성은 공격할 수 없어요.';
+        if (!ADJ[cmd.city].includes(cmd.to)) return '길로 이어진 옆 성만 공격할 수 있어요.';
+        if (allied(s, f, d.o)) return `동맹 중이라 공격할 수 없어요. (${dateText(R.pactUntil)}까지)`;
+        if (shielded(s, d.o)) return '아직 공격할 수 없는 기간이에요.';
+        if (!ids.length) return '출전할 장수를 골라 주세요.';
+        if (ids.length > 3) return '장수는 3명까지 나갈 수 있어요.';
+        if (sum(cmd.t) < R.minAttack) return `병력이 ${R.minAttack}명은 있어야 해요.`;
+      }
+    }
+    return null;
+  }
+
+  function apply(s, f, cmd) {
+    const err = check(s, f, cmd); if (err) return { ok: false, err };
+    const c = s.cities[cmd.city], k = cmd.k, F = s.factions[f], nm = CITIES[cmd.city].name;
+    F.gold -= R.cost[k]; s.left[f]--; c.used.push(k);
+    let text = '', ok = true, data = {};
+    if (k === 'farm' || k === 'trade') { const g = Math.min(100 - c[k], devGain(s, cmd.city)); c[k] += g; text = `${nm} ${k === 'farm' ? '농업' : '상업'} +${g}`; }
+    else if (k === 'order') { const g = Math.min(100 - c.mor, orderGain(s, cmd.city)); c.mor += g; text = `${nm} 민심 +${g}`; }
+    else if (k === 'recruit') { const n = recruitSize(s, cmd.city), o = sum(c.t); c.drill = Math.round(c.drill * o / (o + n)); c.t[cmd.type] += n; c.mor = Math.max(0, c.mor - R.recruitMorale); text = `${nm} ${SG.TYPES[cmd.type].name} +${n.toLocaleString('ko-KR')}`; }
+    else if (k === 'train') { const g = Math.min(100 - c.drill, 15); c.drill += g; text = `${nm} 훈련도 +${g}`; }
+    else if (k === 'gift') { const o = s.officers[cmd.officer], g = Math.min(10, 100 - o.loy); o.loy += g; text = `${OFFICERS[cmd.officer].name} 충성 +${g}`; }
+    else if (k === 'talent') {
+      const T = targets(s);
+      if (!chance(s, .6)) { ok = false; text = '인재를 찾지 못했어요.'; }
+      else { const id = SG.rng.pick(s, T); data.officer = id;
+        if (chance(s, talentRate(s, cmd.city))) { join(s, id, f, cmd.city, 65); text = `${OFFICERS[id].name}이(가) 우리 편이 되었어요!`; }
+        else { ok = false; text = `${OFFICERS[id].name}을(를) 만났지만 거절당했어요.`; } }
+    }
+    else if (k === 'move') { shift(s, cmd, c, s.cities[cmd.to]); text = `${nm} → ${CITIES[cmd.to].name} ${sum(cmd.t).toLocaleString('ko-KR')}명 이동`; }
+    else if (k === 'attack') return launch(s, f, cmd);
+    if (f === s.player) log(s, 'me', text);
+    return { ok: true, success: ok, text, data, events: [] };
+  }
+  function join(s, id, f, c, loy) { Object.assign(s.officers[id], { f, c, loy, st: 'on' }); }
+  function shift(s, cmd, a, d) {
+    const n = sum(cmd.t), o = sum(d.t);
+    if (n) d.drill = Math.round((d.drill * o + a.drill * n) / (o + n));
+    for (let i = 0; i < 3; i++) { a.t[i] -= cmd.t[i]; d.t[i] += cmd.t[i]; }
+    for (const i of cmd.officers || []) s.officers[i].c = cmd.to;
+  }
+  function battleSpec(s, f, cmd, side) {
+    const a = s.cities[cmd.city], d = s.cities[cmd.to], ds = officersIn(s, cmd.to, d.o).sort((x, y) => stat(s, y, 'lead') + stat(s, y, 'war') - stat(s, x, 'lead') - stat(s, x, 'war')).slice(0, 3);
+    return { from: cmd.city, to: cmd.to, af: f, df: d.o, side, A: cmd.t, D: d.t, ao: cmd.officers, do: ds,
+      am: command(s, cmd.officers, a.drill), dm: command(s, ds, d.drill), ai: Math.round(best(s, cmd.officers, 'wit') || 30), di: Math.round(best(s, ds, 'wit') || 30) };
+  }
+  function launch(s, f, cmd) {
+    const a = s.cities[cmd.city], d = s.cities[cmd.to], side = f === s.player ? 'A' : d.o === s.player ? 'D' : 'N';
+    s.did[f].atk = true;
+    s.battle = B.create(s, battleSpec(s, f, cmd, side));
+    s.battle.drill = [a.drill, d.drill];
+    for (let i = 0; i < 3; i++) a.t[i] -= cmd.t[i];
+    d.t = [0, 0, 0];
+    s.intents = s.intents.filter(x => !(x.f === f && x.to === cmd.to));
+    if (side === 'N') { B.auto(s, s.battle, 'ai'); return { ok: true, events: finish(s) }; }
+    if (s.battle.end) return { ok: true, events: finish(s) };
+    return { ok: true, battle: true, events: [] };
+  }
+  // 끝난 전투를 지도에 반영한다
+  function finish(s) {
+    const b = s.battle, ev = []; if (!b || !b.end) return ev;
+    const a = s.cities[b.from], d = s.cities[b.to], A = FACTIONS[b.af].name, D = FACTIONS[b.df].name, nm = CITIES[b.to].name, mine = b.side !== 'N';
+    const x = { city: b.to, af: b.af, df: b.df, win: b.end.win, aLost: b.a0 - sum(b.A), dLost: b.d0 - sum(b.D), captives: [] };
+    s.battle = null; if (mine) { s.stats.fought++; if (b.end.win === B.me(b)) s.stats.won++; }
+    if (b.end.win === 'D') {
+      const n = sum(b.A), o = sum(a.t); if (n) a.drill = Math.round((a.drill * o + b.drill[0] * n) / (o + n));
+      for (let i = 0; i < 3; i++) { a.t[i] += b.A[i]; d.t[i] = b.D[i]; }
+      ev.push(log(s, 'hold', `${A}군이 ${nm}을(를) 공격했지만 ${D}군이 막아 냈습니다.`, x)); return ev;
+    }
+    const left = owned(s, b.df).length, F = s.factions[b.df], G = s.factions[b.af], g = Math.floor(F.gold / left / 2), fd = Math.floor(F.food / left / 2);
+    F.gold -= g; F.food -= fd; G.gold += g; G.food += fd; x.gold = g; x.food = fd;
+    Object.assign(d, { o: b.af, t: b.A.slice(), drill: b.drill[0], mor: clamp(d.mor - 25, 20, 100), farm: Math.round(d.farm * .9), trade: Math.round(d.trade * .9) });
+    const losers = Object.keys(s.officers).filter(i => s.officers[i].st === 'on' && s.officers[i].f === b.df && s.officers[i].c === b.to), ref = refuge(s, b.to, b.df);
+    for (const i of b.ao) s.officers[i].c = b.to;
+    for (const i of losers) {
+      const o = s.officers[i], ruler = FACTIONS[b.df].ruler === i;
+      if (ref && (ruler || !chance(s, .2))) o.c = ref;
+      else if (ruler) Object.assign(o, { st: 'gone', f: null, c: null });
+      else { Object.assign(o, { st: 'cap', f: b.af, c: b.to }); x.captives.push(i); }
+    }
+    if (b.af === s.player) { s.stats.taken++; if (!s.stats.first) s.stats.first = { c: b.to, m: s.month }; s.captives.push(...x.captives); }
+    else for (const i of x.captives) hire(s, i, b.af);
+    if (b.df === s.player) s.stats.lost++;
+    ev.push(log(s, 'take', `${A}군이 ${D}의 ${nm}을(를) 차지했습니다!`, x));
+    if (!ref) { F.alive = false; F.gold = F.food = 0; ev.push(log(s, 'fall', `${D} 세력이 무너졌습니다.`, { df: b.df })); }
+    else if (F.capital === b.to) F.capital = ref;
+    s.intents = s.intents.filter(i => i.from !== b.to && !(i.to === b.to));
+    judge(s, ev);
+    return ev;
+  }
+  function refuge(s, c, f) { const seen = { [c]: 1 }, q = [c]; while (q.length) { const x = q.shift(); if (x !== c && s.cities[x].o === f) return x; for (const y of ADJ[x]) if (!seen[y]) { seen[y] = 1; q.push(y); } } return null; }
+  function hire(s, id, f) {
+    const o = s.officers[id], c = o.c, p = clamp(.3 + helper(s, c, 'charm') / 200 - (o.loy - 60) / 200, .1, .8);
+    if (chance(s, p)) { join(s, id, f, c, 60); return true; }
+    Object.assign(o, { st: 'hid', f: null, loy: 50 }); return false;
+  }
+  // 포로: 명령을 쓰지 않는다. hire=false 면 풀어 준다
+  function captive(s, id, want) {
+    const i = s.captives.indexOf(id); if (i < 0) return { ok: false, err: '이미 처리한 포로예요.' };
+    s.captives.splice(i, 1);
+    const n = OFFICERS[id].name;
+    if (want && hire(s, id, s.player)) { log(s, 'me', `${n}이(가) 우리 편이 되었습니다.`); return { ok: true, joined: true, text: `${n}이(가) 우리 편이 되었어요!` }; }
+    if (!want) Object.assign(s.officers[id], { st: 'hid', f: null, loy: 50 });
+    return { ok: true, joined: false, text: want ? `${n}은(는) 거절하고 떠났어요.` : `${n}을(를) 풀어 주었어요.` };
+  }
+  function judge(s, ev) {
+    if (s.phase === 'over') return;
+    const all = CID.every(c => s.cities[c].o === s.cities[CID[0]].o), alive = !s.player || owned(s, s.player).length > 0;
+    if (!alive || all) { s.phase = 'over'; s.result = { win: all && s.cities[CID[0]].o === s.player, month: s.month, by: all ? s.cities[CID[0]].o : null };
+      ev.push(log(s, 'end', s.result.win ? '천하를 통일했습니다!' : all && s.player === null ? '천하가 통일되었습니다.' : '세력이 무너졌습니다.')); }
+  }
+
+  function endTurn(s) {
+    if (s.phase !== 'player' || s.battle) return { ok: false, events: [] };
+    for (const id of s.captives.slice()) captive(s, id, false);
+    s.phase = 'ai'; s.queue = shuffle(s, FID.filter(f => f !== s.player && owned(s, f).length));
+    return { ok: true, events: advance(s) };
+  }
+  // 사람이 결정할 일(침공)이 생기거나 달이 끝날 때까지 진행
+  function advance(s) {
+    const ev = [];
+    while (s.phase === 'ai' && !s.battle) {
+      if (!s.queue.length) { monthEnd(s, ev); break; }
+      const f = s.queue[0], cmd = owned(s, f).length && s.left[f] > 0 ? SG.ai.next(s, f) : null;
+      const r = cmd ? apply(s, f, cmd) : null;
+      if (!r || !r.ok) s.queue.shift(); else ev.push(...r.events);
+    }
+    return ev;
+  }
+  function monthEnd(s, ev) {
+    for (const f of FID) {
+      const F = s.factions[f], mine = owned(s, f); if (!mine.length) continue;
+      const I = income(s, f); F.gold += I.gold; F.food += I.net;
+      if (F.food < 0) { F.food = 0; for (const c of mine) { const t = s.cities[c].t; for (let i = 0; i < 3; i++) t[i] = Math.floor(t[i] * .95); } if (f === s.player) ev.push(log(s, 'warn', '병량이 떨어져 병사 일부가 떠났습니다. 농업을 올리세요.')); }
+      for (const c of mine) { const x = s.cities[c]; if (x.mor < R.morale) x.mor++; }
+    }
+    for (const i in s.officers) { const o = s.officers[i]; if (o.st === 'on' && FACTIONS[o.f].ruler !== i && o.loy > 40 && chance(s, .35)) o.loy--; }
+    s.month++; refill(s); s.phase = 'player';
+    if (s.player && s.month === R.shield + 1) ev.push(log(s, 'warn', '침공 보호가 끝났습니다. 이제 적이 우리 성을 노립니다.'));
+    if (s.month === R.pactUntil + 1 && R.pact.every(f => owned(s, f).length)) ev.push(log(s, 'warn', '손권과 유비의 동맹이 끝났습니다.'));
+    makeIntents(s);
+  }
+  // 다음 AI 차례에 노릴 성을 미리 정해 지도에 보인다
+  function makeIntents(s) {
+    s.intents = [];
+    for (const f of FID) if (f !== s.player && !FACTIONS[f].neutral && owned(s, f).length) { const a = SG.ai.bestAttack(s, f, true); if (a) s.intents.push({ f, from: a.city, to: a.to }); }
+  }
+  // 시험용: 플레이어가 망한 뒤 남은 세력끼리 계속
+  function observe(s) { s.player = null; if (s.phase === 'over' && !s.result.by) { s.result = null; s.phase = 'ai'; } }
+
+  // 상태가 망가지지 않았는지 검사. 문제 목록을 돌려준다
+  function validate(s) {
+    const e = [], num = (v, n, lo, hi) => { if (!Number.isInteger(v) || v < lo || v > hi) e.push(`${n}=${v}`); };
+    if (!s || s.v !== 1) return ['판 번호'];
+    try {
+      num(s.month, 'month', 1, 1e5); if (!Number.isInteger(s.rng)) e.push('rng');
+      if (s.player !== null && !(FACTIONS[s.player] && !FACTIONS[s.player].neutral)) e.push('player');
+      if (!['player', 'ai', 'over'].includes(s.phase)) e.push('phase');
+      if (Object.keys(s.cities).length !== 14) e.push('도시 수');
+      for (const c of CID) { const x = s.cities[c]; if (!FACTIONS[x.o]) e.push(c + ' 주인'); if (!validT(x.t)) e.push(c + ' 병력'); for (const k of ['farm', 'trade', 'mor', 'drill']) num(x[k], c + k, 0, 100); if (!Array.isArray(x.used)) e.push(c + ' used'); }
+      for (const f of FID) { num(s.factions[f].gold, f + ' 금', 0, 1e9); num(s.factions[f].food, f + ' 병량', 0, 1e9); num(s.left[f], f + ' 명령', 0, 5); if (!s.did[f]) e.push('did'); }
+      if (Object.keys(s.officers).length !== Object.keys(OFFICERS).length) e.push('장수 수');
+      for (const i in OFFICERS) { const o = s.officers[i]; num(o.loy, i + ' 충성', 0, 100); if (!['on', 'hid', 'cap', 'gone'].includes(o.st)) e.push(i + ' 상태');
+        if (o.st === 'on' && (!s.cities[o.c] || s.cities[o.c].o !== o.f)) e.push(i + ' 위치'); }
+      for (const l of ['queue', 'intents', 'captives', 'log']) if (!Array.isArray(s[l])) e.push(l);
+      if (!s.stats) e.push('stats'); if (s.phase === 'over' && !s.result) e.push('result');
+      if (s.battle) { const b = s.battle; if (!validT(b.A) || !validT(b.D) || !CITIES[b.from] || !CITIES[b.to] || !Array.isArray(b.q) || !Array.isArray(b.log)) e.push('전투'); }
+    } catch (x) { e.push('구조'); }
+    return e;
+  }
+  function chronicle(s) {
+    const n = FACTIONS[s.player].name, r = s.result, f = s.stats.first, y = dateText(r.month);
+    const a = f ? `${dateText(f.m)}에 ${CITIES[f.c].name}을(를) 처음 얻은 ${n}` : `끝내 새 성을 얻지 못한 ${n}`;
+    return r.win ? `${a}, ${y}에 열네 성을 모두 품다.` : `${a}, ${y}에 마지막 성을 잃다.`;
+  }
+  SG.core = { newGame, quota, check, apply, endTurn, advance, finish, captive, observe, validate, owned, officersIn, officersOf, income, linked, allied, shielded, dateText, stat, best, bestId, helper, command, battleSpec, makeIntents, chronicle,
+    recruitSize, talentRate, devGain, orderGain, targets, quota, NAMES, CID, FID };
+})(globalThis.SG = globalThis.SG || {});
+
+// AI. 사람과 같은 명령을 고르기만 하고, 실행은 core.apply 가 한다.
+(function (SG) {
+  'use strict';
+  const R = SG.RULES, { ADJ, FACTIONS } = SG, B = SG.battle, C = SG.core, sum = B.sum, { next, chance } = SG.rng;
+  const threshold = m => m <= R.aiEaseFrom ? R.aiTh : Math.max(R.aiFloor, R.aiTh - (m - R.aiEaseFrom) * R.aiEase);
+  function matchup(a, d) {
+    const x = sum(a), y = sum(d); if (!x || !y) return 1; let p = 0, q = 0;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const w = a[i] / x * d[j] / y; p += w * B.match(i, j); q += w * B.match(j, i); }
+    return Math.sqrt(p / q);
+  }
+  const warriors = (s, c, f) => C.officersIn(s, c, f).sort((a, b) => C.stat(s, b, 'lead') + C.stat(s, b, 'war') - C.stat(s, a, 'lead') - C.stat(s, a, 'war'));
+  // 예상 승산: 보낼 전력 ÷ (수비 전력 ÷ 성벽)
+  function odds(s, f, city, to, t, ids) {
+    const a = s.cities[city], d = s.cities[to]; if (!sum(d.t)) return 9;
+    return sum(t) * C.command(s, ids, a.drill) * matchup(t, d.t) * R.wall / (sum(d.t) * C.command(s, C.officersIn(s, to, d.o), d.drill));
+  }
+  function bestAttack(s, f, forIntent) {
+    // 예고한 공격은 승산이 남아 있으면 먼저 실행한다(지도의 화살표를 믿을 수 있게)
+    if (!forIntent) { const p = scan(s, f, false, s.intents.filter(i => i.f === f).map(i => i.to)); if (p) return p; }
+    return scan(s, f, forIntent, null);
+  }
+  function scan(s, f, forIntent, only) {
+    if (only && !only.length) return null;
+    let top = null;
+    // 두 성 이하로 몰린 세력은 무리한 출진으로 본거지를 비우지 않는다
+    const th = threshold(s.month) * (C.owned(s, f).length <= 2 ? R.smallCare : 1);
+    for (const c of C.owned(s, f)) {
+      const x = s.cities[c]; if (x.used.includes('attack') || sum(x.t) < 1500) continue;
+      const w = warriors(s, c, f).slice(0, 3); if (!w.length) continue;
+      const t = x.t.map(n => Math.floor(n * R.aiSend));
+      for (const d of ADJ[c]) {
+        const o = s.cities[d].o; if (o === f || C.allied(s, f, o) || C.shielded(s, o) || (only && !only.includes(d))) continue;
+        // 플레이어의 성은 지도에 예고한 곳만 친다
+        if (!forIntent && o === s.player && !s.intents.some(i => i.f === f && i.to === d)) continue;
+        const v = odds(s, f, c, d, t, w); if (v < th) continue;
+        const score = v * (FACTIONS[o].neutral || !sum(s.cities[d].t) ? R.neutralBonus : 1);
+        if (!top || score > top.score) top = { k: 'attack', city: c, to: d, t, officers: w, odds: v, score };
+      }
+    }
+    return top;
+  }
+  const isFront = (s, f, c) => ADJ[c].some(d => s.cities[d].o !== f && !C.allied(s, f, s.cities[d].o));
+  const power = (s, c) => sum(s.cities[c].t) * C.command(s, C.officersIn(s, c), s.cities[c].drill);
+  const danger = (s, f, c) => ADJ[c].reduce((m, d) => s.cities[d].o === f ? m : Math.max(m, power(s, d) * (C.allied(s, f, s.cities[d].o) ? .3 : 1)), 0) - power(s, c);
+
+  function moveTroops(s, f, mine) {
+    const fronts = mine.filter(c => isFront(s, f, c)); if (!fronts.length) return null;
+    // 장수 없는 전선부터 채운다
+    for (const c of fronts) if (!C.officersIn(s, c, f).length) for (const r of mine) {
+      if (r === c || s.cities[r].used.includes('move')) continue; const w = warriors(s, r, f);
+      if (w.length && (w.length > 1 || !fronts.includes(r)) && C.linked(s, r, c)) return { k: 'move', city: r, to: c, t: [0, 0, 0], officers: [w[0]] };
+    }
+    const back = mine.filter(c => !fronts.includes(c) && sum(s.cities[c].t) > 2500 && !s.cities[c].used.includes('move')).sort((a, b) => sum(s.cities[b].t) - sum(s.cities[a].t));
+    for (const r of back) {
+      const to = fronts.filter(c => C.linked(s, r, c)).sort((a, b) => danger(s, f, b) - danger(s, f, a))[0]; if (!to) continue;
+      const x = s.cities[r], k = 1 - 1000 / sum(x.t), w = warriors(s, r, f);
+      return { k: 'move', city: r, to, t: x.t.map(n => Math.floor(n * k)), officers: w.slice(0, Math.max(0, w.length - 1)) };
+    }
+    return null;
+  }
+  function recruitType(s, f, c) {
+    const t = s.cities[c].t, foes = ADJ[c].filter(d => s.cities[d].o !== f), e = [0, 0, 0];
+    for (const d of foes) for (let i = 0; i < 3; i++) e[i] += s.cities[d].t[i];
+    if (sum(e) && chance(s, .5)) return B.counter(e.indexOf(Math.max(...e)));
+    return t.indexOf(Math.min(...t));
+  }
+  // 다음에 할 명령 하나. 없으면 null
+  function next1(s, f) {
+    const mine = C.owned(s, f), F = s.factions[f], neutral = FACTIONS[f].neutral, ok = c => C.check(s, f, c) === null;
+    if (!neutral && !s.did[f].atk) { const a = bestAttack(s, f, false); if (a) { const c = { k: 'attack', city: a.city, to: a.to, t: a.t, officers: a.officers }; if (ok(c)) return c; } }
+    if (!neutral) { const m = moveTroops(s, f, mine); if (m && ok(m)) return m; }
+    const I = C.income(s, f), canFeed = F.food + I.net * 6 > 0;
+    const front = mine.filter(c => isFront(s, f, c)).sort((a, b) => danger(s, f, b) - danger(s, f, a));
+    const list = [];
+    if (canFeed && chance(s, .7)) for (const c of front) { if (neutral && sum(s.cities[c].t) >= R.neutralCap) continue; const x = { k: 'recruit', city: c, type: recruitType(s, f, c) }; if (ok(x)) { list.push(x); break; } }
+    if (chance(s, .25)) for (const c of front) { const x = { k: 'train', city: c }; if (s.cities[c].drill < 70 && ok(x)) { list.push(x); break; } }
+    if (!neutral && C.officersOf(s, f).length < mine.length * 2 + 2 && chance(s, .3)) { const c = mine.slice().sort((a, b) => C.helper(s, b, 'charm') - C.helper(s, a, 'charm'))[0], x = { k: 'talent', city: c }; if (ok(x)) list.push(x); }
+    if (list.length) return list[0];
+    const dev = !canFeed || I.net < 20 ? 'farm' : 'trade';
+    const low = mine.filter(c => s.cities[c].mor < 45).sort((a, b) => s.cities[a].mor - s.cities[b].mor)[0];
+    if (low) { const x = { k: 'order', city: low }; if (ok(x)) return x; }
+    for (const k of [dev, dev === 'farm' ? 'trade' : 'farm']) for (const c of mine.slice().sort((a, b) => s.cities[a][k] - s.cities[b][k])) { const x = { k, city: c }; if (ok(x)) return x; }
+    return null;
+  }
+  // 플레이어에게 보여 줄 추천 명령(게임 난수는 건드리지 않는다)
+  function suggest(s) {
+    const c = JSON.parse(JSON.stringify(s)), f = s.player, threat = s.intents.find(i => s.cities[i.to].o === f);
+    if (threat) { const x = { k: 'recruit', city: threat.to, type: recruitType(c, f, threat.to) }; if (!C.check(s, f, x)) return Object.assign(x, { why: '적이 노리는 성이에요.' }); }
+    const x = next1(c, f); if (!x) return null;
+    const why = { attack: '지금 병력이면 해볼 만해요.', move: '뒤에 있는 힘을 앞으로 보내요.', recruit: '앞쪽 성의 병력이 모자라요.', train: '훈련하면 피해를 더 줘요.', talent: '좋은 장수는 큰 힘이 돼요.', farm: '병량이 넉넉해야 병사가 버텨요.', trade: '상업은 매달 금이 돼요.', order: '민심이 낮으면 수입이 줄어요.' };
+    return Object.assign(x, { why: why[x.k] });
+  }
+  SG.ai = { next: next1, bestAttack, odds, threshold, matchup, suggest, isFront, danger, warriors };
+})(globalThis.SG = globalThis.SG || {});
+
+// 저장. 본 저장이 깨지면 백업으로 되돌리고, 저장소가 막혀도 게임은 계속된다.
+(function (SG) {
+  'use strict';
+  const KEY = 'sgkj.v1.save', BAK = 'sgkj.v1.bak', OPT = 'sgkj.v1.opt', SCHEMA = 1;
+  function checksum(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
+  function pack(s, at) { const body = JSON.stringify(s); return JSON.stringify({ schema: SCHEMA, app: SG.VERSION, savedAt: at === undefined ? Date.now() : at, checksum: checksum(body), state: s }); }
+  function unpack(raw) {
+    if (!raw) return { err: 'none' };
+    let o; try { o = JSON.parse(raw); } catch (e) { return { err: 'broken' }; }
+    if (!o || typeof o !== 'object') return { err: 'broken' };
+    if (o.schema > SCHEMA) return { err: 'newer' };
+    if (o.schema !== SCHEMA || checksum(JSON.stringify(o.state)) !== o.checksum || SG.core.validate(o.state).length) return { err: 'broken' };
+    return { state: o.state, savedAt: o.savedAt };
+  }
+  function make(store) {
+    let blocked = false;
+    const get = k => { try { return store.getItem(k); } catch (e) { blocked = true; return null; } };
+    const set = (k, v) => { try { store.setItem(k, v); return true; } catch (e) { blocked = true; return false; } };
+    try { store.setItem('sgkj.v1.test', '1'); store.removeItem('sgkj.v1.test'); } catch (e) { blocked = true; }
+    let last = null; // 마지막으로 확인된 정상본
+    return {
+      get blocked() { return blocked; },
+      save(s) { const raw = pack(s); if (last) set(BAK, last); if (!set(KEY, raw)) return false; last = raw; return true; },
+      load() {
+        const raw = get(KEY), a = unpack(raw); if (a.state) { last = raw; return { state: a.state, from: 'save' }; }
+        if (a.err === 'newer') return { err: 'newer' };
+        const rb = get(BAK), b = unpack(rb); if (b.state) { last = rb; return { state: b.state, from: 'backup' }; }
+        return { err: a.err === 'none' && b.err === 'none' ? 'none' : 'broken' };
+      },
+      clear() { last = null; try { store.removeItem(KEY); store.removeItem(BAK); } catch (e) { blocked = true; } },
+      opt() { try { return Object.assign({}, JSON.parse(get(OPT) || '{}')); } catch (e) { return {}; } },
+      setOpt(o) { return set(OPT, JSON.stringify(o)); }
+    };
+  }
+  SG.save = { make, pack, unpack, checksum, KEY, BAK, OPT };
+})(globalThis.SG = globalThis.SG || {});
+
+// 오리지널 SVG 지도. 도시마다 영역을 계산해 세력색으로 칠한다. 외부 그림 없음.
+(function (SG) {
+  'use strict';
+  const { CITIES, ROADS, FACTIONS } = SG, IDS = Object.keys(CITIES);
+  const COAST = [[-60, -60], [770, -60], [800, 40], [765, 105], [820, 150], [905, 140], [975, 185], [930, 240], [965, 330], [985, 430], [975, 520], [1000, 590], [998, 670], [965, 730], [940, 810], [880, 880], [845, 950], [780, 1060], [-60, 1060]];
+  const RIVERS = [[[-20, 120], [110, 60], [220, 130], [330, 160], [420, 128], [540, 140], [650, 190], [745, 178], [840, 150]], [[-20, 850], [120, 800], [240, 830], [330, 700], [470, 705], [570, 770], [640, 690], [760, 680], [850, 560], [985, 555]]];
+  const PEAKS = [[205, 345], [245, 365], [95, 545], [140, 575], [255, 500], [235, 610], [560, 600], [560, 890], [300, 910], [455, 925], [365, 60], [545, 50], [90, 300], [180, 930], [745, 905], [310, 395]];
+  const f1 = n => Math.round(n * 10) / 10;
+  function clip(poly, a, b) { // a 쪽에 가까운 부분만 남긴다
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = b[0] - a[0], ny = b[1] - a[1], side = p => (p[0] - mx) * nx + (p[1] - my) * ny, out = [];
+    for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], sp = side(p), sq = side(q);
+      if (sp <= 0) out.push(p); if ((sp < 0 && sq > 0) || (sp > 0 && sq < 0)) { const t = sp / (sp - sq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }
+    return out;
+  }
+  // 두 도시가 함께 쓰는 경계가 똑같이 구불거리도록 끝점으로 흔들림을 정한다
+  function wobble(a, b, d) {
+    const L = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d === 0 || L < 26) return [a];
+    const s = Math.round(a[0] + b[0]) * 73 + Math.round(a[1] + b[1]) * 179, r = Math.sin(s) * 43758.5453, k = ((r - Math.floor(r)) - .5) * Math.min(46, L * .24), flip = a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? 1 : -1;
+    const m = [(a[0] + b[0]) / 2 - (b[1] - a[1]) / L * k * flip, (a[1] + b[1]) / 2 + (b[0] - a[0]) / L * k * flip];
+    return wobble(a, m, d - 1).concat(wobble(m, b, d - 1));
+  }
+  const path = pts => 'M' + pts.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z';
+  const rough = pts => { let o = []; pts.forEach((p, i) => { o = o.concat(wobble(p, pts[(i + 1) % pts.length], 3)); }); return path(o); };
+  function curve(p) { let d = `M${f1(p[0][0])} ${f1(p[0][1])}`; for (let i = 1; i < p.length - 1; i++) d += `Q${f1(p[i][0])} ${f1(p[i][1])} ${f1((p[i][0] + p[i + 1][0]) / 2)} ${f1((p[i][1] + p[i + 1][1]) / 2)}`; const l = p[p.length - 1]; return d + `L${f1(l[0])} ${f1(l[1])}`; }
+
+  // px: 1 CSS 픽셀이 몇 지도 단위인지. 글자와 성은 화면 크기와 상관없이 같은 크기로 보인다.
+  function draw(sy, px) {
+    const sc = p => [p[0], p[1] * sy], P = {}; for (const c of IDS) P[c] = sc([CITIES[c].x, CITIES[c].y]);
+    const H = 1000 * sy, coast = rough(COAST.map(sc)), z = px;
+    const cells = IDS.map(c => { let g = [[-70, -70], [1070, -70], [1070, H + 70], [-70, H + 70]]; for (const o of IDS) if (o !== c) g = clip(g, P[c], P[o]); g = g.map(p => [Math.round(p[0]), Math.round(p[1])]); return `<path class="cell" data-cell="${c}" d="${rough(g)}"/>`; }).join('');
+    const roads = ROADS.map(([a, b]) => `<path d="M${f1(P[a][0])} ${f1(P[a][1])}L${f1(P[b][0])} ${f1(P[b][1])}"/>`).join('');
+    const peaks = PEAKS.map(p => { const [x, y] = sc(p), k = z * 1.05; return `<path d="M${f1(x - 11 * k)} ${f1(y + 7 * k)}L${f1(x - 2 * k)} ${f1(y - 8 * k)}L${f1(x + 3 * k)} ${f1(y - 1 * k)}L${f1(x + 6 * k)} ${f1(y - 5 * k)}L${f1(x + 13 * k)} ${f1(y + 7 * k)}"/>`; }).join('');
+    const cities = IDS.map(c => `<g class="city" data-city="${c}" tabindex="0" role="button" transform="translate(${f1(P[c][0])} ${f1(P[c][1])})"><g transform="scale(${f1(z * 100) / 100})">
+<circle class="hit" r="23"/><circle class="ring" r="21"/><g class="keep"><path class="roof" d="M-15 -4Q-9 -6 -8 -11H8Q9 -6 15 -4Z"/><path class="wall" d="M-12 -4H12V8H4V3Q0 -1 -4 3V8H-12Z"/><path class="cren" d="M-12 0H12"/></g>
+<g class="flag" transform="translate(8 -17)"><path class="pole" d="M0 9V-9"/><path class="cloth" d="M0 -9H16L13 -2L16 5H0Z"/><text class="mark" x="7" y="2"></text></g>
+<text class="nm" y="20">${CITIES[c].name}</text><text class="tr" y="31"></text><g class="alarm" transform="translate(-15 -14)"><circle r="7"/><text y="4">!</text></g></g></g>`).join('');
+    return { H, P, svg: `<svg viewBox="0 0 1000 ${H}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="전략 지도"><defs><clipPath id="land"><path d="${coast}"/></clipPath></defs>
+<path class="shore" d="${coast}" stroke-width="${18 * z}"/><path class="shore s2" d="${coast}" stroke-width="${8 * z}"/><path class="base" d="${coast}"/><g clip-path="url(#land)">${cells}<g class="river" stroke-width="${3.4 * z}">${RIVERS.map(r => `<path d="${curve(r.map(sc))}"/>`).join('')}</g><g class="peaks" stroke-width="${1.3 * z}">${peaks}</g></g>
+<g class="roadb" stroke-width="${4.4 * z}">${roads}</g><g class="road" stroke-width="${2 * z}" stroke-dasharray="${5 * z} ${3.4 * z}">${roads}</g><g class="cities">${cities}</g><g class="arrows"></g><g class="fx"></g></svg>` };
+  }
+  function arrow(P, i, z, mine) {
+    const a = P[i.from], b = P[i.to], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, s = 13 * z, e = 19 * z;
+    const x1 = a[0] + ux * s, y1 = a[1] + uy * s, x2 = b[0] - ux * e, y2 = b[1] - uy * e, bow = 13 * z, mx = (x1 + x2) / 2 - uy * bow, my = (y1 + y2) / 2 + ux * bow;
+    let dx = x2 - mx, dy = y2 - my; const n = Math.hypot(dx, dy); dx /= n; dy /= n; const w = (mine ? 8 : 5.5) * z, l = (mine ? 13 : 9) * z, bx = x2 - dx * l * .5, by = y2 - dy * l * .5;
+    return `<g class="arrow ${mine ? 'mine' : ''}"><path class="shaft" stroke-width="${(mine ? 5 : 2.6) * z}" stroke-dasharray="${(mine ? 9 : 6) * z} ${4 * z}" d="M${f1(x1)} ${f1(y1)}Q${f1(mx)} ${f1(my)} ${f1(bx)} ${f1(by)}"/><path class="head" d="M${f1(x2 + dx * l * .5)} ${f1(y2 + dy * l * .5)}L${f1(bx - dy * w)} ${f1(by + dx * w)}L${f1(bx + dy * w)} ${f1(by - dx * w)}Z"/></g>`;
+  }
+  SG.map = { draw, arrow };
+})(globalThis.SG = globalThis.SG || {});
+
+// 화면. 규칙은 전부 core 에 맡기고, 상태를 그리고 명령을 전달하기만 한다.
+(function (SG) {
+  'use strict';
+  const { CITIES, FACTIONS, OFFICERS, TYPES, TACTICS, ADJ, RULES: R } = SG, C = SG.core, B = SG.battle, sum = B.sum;
+  const $ = q => document.querySelector(q), store = (() => { try { return window.localStorage; } catch (e) { return { getItem() { throw e; }, setItem() { throw e; }, removeItem() { throw e; } }; } })();
+  const save = SG.save.make(store); let opt = save.opt();
+  let s = null, sel = null, tab = 'in', geo = null, shown = {}, busy = false, tac = null, lord = null, form = null, fxText = '', warnedSave = false;
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const n = v => Math.round(v).toLocaleString('ko-KR'), ico = k => `<svg class="i" aria-hidden="true"><use href="#t${k}"/></svg>`;
+  const vars = f => `--c:${FACTIONS[f].color};--d:${FACTIONS[f].deep}`, seal = (f, x) => `<span class="seal" style="${vars(f)}" aria-hidden="true">${x || FACTIONS[f].mark}</span>`;
+  const nm = c => CITIES[c].name, mine = c => s.cities[c].o === s.player;
+  // 받침에 맞는 조사
+  const jo = (w, a, b) => { const k = w.charCodeAt(w.length - 1) - 0xAC00; return w + (k >= 0 && k % 28 ? a : b); };
+  const ro = w => { const k = (w.charCodeAt(w.length - 1) - 0xAC00) % 28; return w + (k && k !== 8 ? '으로' : '로'); };
+  const tidy = t => String(t).replace(/([가-힣])(을\(를\)|이\(가\)|은\(는\))/g, (m, w, p) => jo(w, p[0], p[2]));
+
+  function toast(t) { const e = $('#toast'); e.textContent = tidy(t); e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2300); }
+  function keep() { if (s && !save.save(s) && !warnedSave) { warnedSave = true; toast('이 환경에서는 저장되지 않아요. 게임은 계속할 수 있어요.'); } }
+
+  // ── 시작 화면
+  function title() {
+    const g = save.load(), old = g.state; s = null; close(); $('#battle').hidden = true; $('#game').hidden = true; $('#title').hidden = false;
+    const cur = old ? `${FACTIONS[old.player].name} · ${C.dateText(old.month)} · ${C.owned(old, old.player).length}성` : '';
+    const note = save.blocked ? '이 환경에서는 저장되지 않아요. 창을 닫으면 처음부터 시작해요.' : g.from === 'backup' ? '마지막 저장이 깨져서 바로 앞 저장으로 되돌렸어요.' : g.err === 'broken' ? '저장을 읽을 수 없어요. 새 게임을 시작해 주세요.' : g.err === 'newer' ? '더 새로운 버전에서 저장한 게임이에요. 앱을 새로 고쳐 주세요.' : '';
+    $('#title').innerHTML = `<div class="in"><svg class="range" viewBox="0 0 900 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 90 60l50 25L250 20l70 50 60-28 95 58 85-70 70 42 90-52 80 50 100-30v80Z" fill="#35575a"/><path d="M0 120 120 88l90 20 130-48 110 48 120-36 110 36 100-30 120 22v20Z" fill="#c9a552"/></svg>
+<h1>삼국지 땅따먹기</h1><p class="sub">한 달에 명령 몇 개로 열네 성을 모두 차지하세요.</p>${note ? `<p class="warn">${note}</p>` : ''}
+${old ? `<div class="go" style="margin:0 0 16px"><button class="pri" data-a="resume">이어하기<br><small>${cur}</small></button></div>` : ''}
+<div class="lords" role="radiogroup" aria-label="군주 선택">${['cao', 'sun', 'liu'].map(f => `<button class="lord" role="radio" aria-checked="${lord === f}" data-a="lord" data-v="${f}">${seal(f)}<b>${FACTIONS[f].name}<span class="lv">${FACTIONS[f].level} · ${Object.values(CITIES).filter(c => c.o === f).length}성</span></b><span class="d">${FACTIONS[f].line}<br><span class="mut">한 달 명령 ${C.quota(Object.values(CITIES).filter(c => c.o === f).length)}개 · ${FACTIONS[f].trait}</span></span></button>`).join('')}</div>
+<div class="go"><button class="${lord ? 'pri' : ''}" data-a="new" aria-disabled="${!lord}">${lord ? ro(FACTIONS[lord].name) + ' 새 게임' : '군주를 고르면 새 게임을 시작해요'}</button></div></div>`;
+  }
+  function start(f) { s = C.newGame(f, (Date.now() ^ (Math.random() * 1e9)) | 0); keep(); enter(); }
+  function enter() {
+    $('#title').hidden = true; $('#game').hidden = false; close(); sel = null; tab = 'in'; busy = false; shown = {}; for (const c of C.CID) shown[c] = s.cities[c].o;
+    layout(); flow();
+  }
+  // 상태를 보고 지금 보여 줄 화면으로 간다(이어하기도 같은 길)
+  function flow() {
+    if (s.battle) { if (s.battle.side === 'D' && !s.battle.round && !s.battle.end) return invaded(); return fight(); }
+    $('#battle').hidden = true;
+    if (s.captives.length) { render(); return prison(); }
+    if (s.phase === 'over') { render(); return ending(); }
+    if (s.phase === 'ai') return playNews(C.advance(s));
+    render();
+  }
+
+  // ── 지도
+  function layout() {
+    if (!s) return; const box = $('#map').getBoundingClientRect(); if (!box.width || !box.height) return;
+    const sy = Math.max(.62, Math.min(1.2, box.height / box.width)), scale = Math.min(box.width / 1000, box.height / (1000 * sy)), z = Math.max(1, Math.min(1.45, scale / .42)) / scale;
+    geo = SG.map.draw(sy, z); geo.z = z;
+    $('#art').innerHTML = geo.svg; $('#art').style.height = '100%'; paint();
+  }
+  function paint() {
+    if (!geo) return; const threat = new Set(s.intents.filter(i => mine(i.to)).map(i => i.to));
+    for (const e of $('#art').querySelectorAll('.cell')) e.setAttribute('style', vars(shown[e.dataset.cell]));
+    for (const e of $('#art').querySelectorAll('.city')) { const c = e.dataset.city, f = shown[c], x = s.cities[c]; e.setAttribute('style', vars(f)); e.querySelector('.mark').textContent = FACTIONS[f].mark; e.querySelector('.tr').textContent = n(sum(x.t));
+      e.classList.toggle('own', f === s.player); e.classList.toggle('sel', c === sel); e.classList.toggle('danger', threat.has(c)); e.classList.toggle('hint', !opt.seen && !sel && c === s.factions[s.player].capital);
+      e.setAttribute('aria-label', `${nm(c)}, ${FACTIONS[f].name}, 병력 ${n(sum(x.t))}${threat.has(c) ? ', 적이 노리는 성' : ''}`); }
+    $('#art .arrows').innerHTML = s.intents.slice().sort((a, b) => mine(a.to) - mine(b.to)).map(i => SG.map.arrow(geo.P, i, geo.z, mine(i.to))).join('');
+  }
+
+  // ── 본편
+  function render() {
+    if (!s) return; for (const c of C.CID) shown[c] = s.cities[c].o; const I = C.income(s, s.player), F = s.factions[s.player], left = s.left[s.player], sg = v => (v < 0 ? '−' : '+') + n(Math.abs(v));
+    $('#top').innerHTML = `${seal(s.player)}<span class="date">${C.dateText(s.month)}</span><span class="res num"><span>금 <b>${n(F.gold)}</b> <i>${sg(I.gold)}</i></span><span>병량 <b>${n(F.food)}</b> <i>${sg(I.net)}</i></span><span><b>${C.owned(s, s.player).length}</b>/14성</span></span><button data-a="menu" aria-label="메뉴">☰</button>`;
+    $('#foot').innerHTML = `${sel ? '<button data-a="unsel" style="min-height:56px">뒤로</button>' : ''}<button class="pri" data-a="end">다음 턴 <span class="badge">${left ? `명령 ${left}개 남음` : '명령 완료'}</span></button>`;
+    $('#body').innerHTML = sel ? cityView(sel) : homeView(); paint();
+  }
+  const cmdText = c => { const a = nm(c.city); return c.k === 'attack' ? `${a}에서 ${nm(c.to)} 공격` : c.k === 'move' ? `${a}에서 ${ro(nm(c.to))} 이동` : c.k === 'recruit' ? `${a}에서 ${TYPES[c.type].name} 징병` : `${a} · ${C.NAMES[c.k]}`; };
+  function homeView() {
+    const th = s.intents.filter(i => mine(i.to)), r = SG.ai.suggest(s), left = s.left[s.player];
+    const coach = opt.seen ? '' : `<div class="chead"><h2>내 성을 눌러 보세요.</h2><button class="r" data-a="seen" style="margin:0 0 0 auto;padding:0 12px">알겠어요</button></div><ol class="coach"><li>빛나는 테두리가 내 성이에요.</li><li>이번 달에 명령 ${C.quota(C.owned(s, s.player).length)}개를 내릴 수 있어요.</li><li>준비가 되면 다음 턴을 누르세요.</li></ol>`;
+    return coach + th.map(i => `<div class="warn"><b>${FACTIONS[i.f].name}군이 ${nm(i.from)}에서 ${tidy(nm(i.to) + '을(를)')} 노립니다.</b><br>공격받을 수 있어요. 병력을 늘리면 물러나기도 해요.</div>`).join('')
+      + (r && left ? `<div class="sugg"><span><small class="mut">추천 명령</small><br><b>${cmdText(r)}</b><br><small>${r.why}</small></span><button class="pri" data-a="suggest">${r.k === 'attack' || r.k === 'move' ? '살펴보기' : '이대로 하기'}</button></div>` : `<p class="lab">${left ? '성을 눌러 명령을 내리세요.' : '이번 달 명령을 다 썼어요. 다음 턴을 누르세요.'}</p>`)
+      + (s.month <= R.shield ? `<p class="lab">${C.dateText(R.shield)}까지는 적이 우리 성을 공격하지 않아요.</p>` : '') + (C.allied(s, 'sun', 'liu') && s.player !== 'cao' ? `<p class="lab">손권·유비 동맹: ${C.dateText(R.pactUntil)}까지</p>` : '');
+  }
+  function mix(t) { const a = sum(t); return `<div class="mix" role="img" aria-label="${TYPES.map((x, i) => x.name + ' ' + n(t[i])).join(', ')}">${a ? t.map((v, i) => v ? `<span class="k${i}" style="flex:${Math.max(v, a * .2)}">${ico(i)}${n(v)}</span>` : '').join('') : ''}</div>`; }
+  function cityView(c) {
+    const x = s.cities[c], own = x.o === s.player, off = C.officersIn(s, c);
+    const head = `<div class="chead">${seal(x.o)}<h2>${nm(c)}</h2><span class="mut">${own ? '내 성' : FACTIONS[x.o].name}</span><span class="r">병력 <b>${n(sum(x.t))}</b> · 장수 ${off.length}</span></div>${mix(x.t)}`;
+    if (!own) {
+      const from = ADJ[c].filter(mine), al = C.allied(s, s.player, x.o);
+      return head + `<p class="lab">장수: ${off.map(i => OFFICERS[i].name).join(', ') || '없음'}</p>${tipVs(x.t)}` + (al ? `<p class="warn">동맹 중이라 공격할 수 없어요. (${C.dateText(R.pactUntil)}까지)</p>` : from.length ? `<div class="cmds">${from.map(a => { const e = s.left[s.player] < 1 ? '이번 달 명령을 다 썼어요.' : s.cities[a].used.includes('attack') ? '이 성에서 이번 달에 이미 출진했어요.' : !C.officersIn(s, a).length ? '장수가 없는 성이에요.' : sum(s.cities[a].t) < R.minAttack ? '병력이 모자라요.' : ''; return `<button class="cmd" data-a="attack" data-v="${a}" data-to="${c}" data-e="${e}" aria-disabled="${!!e}"><b>${nm(a)}에서 출진</b><small>병력 ${n(sum(s.cities[a].t))}</small></button>`; }).join('')}</div>` : '<p class="lab">내 성과 길이 이어져 있지 않아요.</p>');
+    }
+    const st = [['농업', x.farm], ['상업', x.trade], ['민심', x.mor], ['훈련', x.drill]].map(([a, v]) => `<div>${a}<b>${v}</b><i style="--v:${v}%"></i></div>`).join('');
+    const tabs = [['in', '내정', '살림'], ['hr', '인사', '사람'], ['war', '군사', '전쟁'], ['info', '정보', '기록']].map(([k, a, b]) => `<button role="tab" aria-selected="${tab === k}" data-a="tab" data-v="${k}">${a}<small>${b}</small></button>`).join('');
+    const btn = (cmd, a, sub, act) => { const e = C.check(s, s.player, Object.assign({ city: c }, cmd)) || ''; return `<button class="cmd" data-a="${act || 'do'}" data-cmd='${JSON.stringify(cmd)}' data-e="${esc(e)}" aria-disabled="${!!e}"><span class="cost">${R.cost[cmd.k] ? '금 ' + R.cost[cmd.k] : ''}</span><b>${a}</b><small>${x.used.includes(cmd.k) ? '이번 달에 했어요' : sub}</small></button>`; };
+    const who = k => { const i = C.bestId(s, off, k); return i ? OFFICERS[i].name : '담당 없음'; }; let b = '';
+    if (tab === 'in') b = `<div class="cmds">${btn({ k: 'farm' }, '농업 개발', `+${C.devGain(s, c)} · 병량 늘기`)}${btn({ k: 'trade' }, '상업 개발', `+${C.devGain(s, c)} · 금 늘기`)}${btn({ k: 'order' }, '치안', `민심 +${C.orderGain(s, c)}`)}</div><p class="lab">담당 ${who('gov')} (정치가 높을수록 많이 올라요)</p>`;
+    if (tab === 'hr') { const z = C.recruitSize(s, c);
+      b = `<p class="lab" style="margin-top:0">징병: ${n(z)}명 · 민심 −${R.recruitMorale} · 금 ${R.cost.recruit}</p><div class="cmds three">${TYPES.map((t, i) => { const e = C.check(s, s.player, { k: 'recruit', city: c, type: i }) || ''; return `<button class="cmd" data-a="do" data-cmd='{"k":"recruit","type":${i}}' data-e="${esc(e)}" aria-disabled="${!!e}"><b>${ico(i)} ${t.name}</b><small>${t.tip}</small></button>`; }).join('')}</div>
+<div class="cmds" style="margin-top:7px">${btn({ k: 'train' }, '훈련', '훈련도 +15 · 더 세게 싸워요')}${btn({ k: 'talent' }, '인재 찾기', `발견 60% · 설득 ${Math.round(C.talentRate(s, c) * 100)}%`)}<button class="cmd" data-a="gift"><span class="cost">금 ${R.cost.gift}</span><b>하사</b><small>장수 충성 +10</small></button></div>`; }
+    if (tab === 'war') b = `<div class="cmds"><button class="cmd" data-a="move"><b>이동</b><small>이어진 내 성으로 보내요</small></button>${ADJ[c].filter(d => !mine(d)).map(d => { const al = C.allied(s, s.player, s.cities[d].o); return `<button class="cmd" data-a="attack" data-v="${c}" data-to="${d}" data-e="${al ? '동맹 중이라 공격할 수 없어요.' : ''}" aria-disabled="${al}"><b>${nm(d)} 공격</b><small>${FACTIONS[s.cities[d].o].name} · 병력 ${n(sum(s.cities[d].t))}</small></button>`; }).join('')}</div>`;
+    if (tab === 'info') b = `${officerTable(off)}<div class="cmds" style="margin-top:9px"><button data-a="officers">모든 장수</button><button data-a="log">지난 기록</button><button data-a="help">도움말 다시 보기</button></div>`;
+    return head + `<div class="stats num">${st}</div><div class="tabs" role="tablist">${tabs}</div>` + b;
+  }
+  function tipVs(t) { const m = t.indexOf(Math.max(...t)); return sum(t) ? `<p class="lab">${jo(TYPES[m].name, '이', '가')} 가장 많아요. ${jo(TYPES[B.counter(m)].name, '을', '를')} 데려가면 유리해요.</p>` : '<p class="lab">지키는 병력이 없어요.</p>'; }
+  function officerTable(ids, where) {
+    if (!ids.length) return '<p class="lab">장수가 없어요.</p>';
+    return `<table class="olist num"><thead><tr><th>장수</th>${where ? '<th>성</th>' : ''}<th>통솔</th><th>무력</th><th>지력</th><th>정치</th><th>매력</th><th>충성</th></tr></thead><tbody>${ids.map(i => { const o = OFFICERS[i]; return `<tr><td>${o.name}</td>${where ? `<td>${nm(s.officers[i].c)}</td>` : ''}<td>${o.lead}</td><td>${o.war}</td><td>${o.wit}</td><td>${o.gov}</td><td>${o.charm}</td><td>${s.officers[i].loy}</td></tr>`; }).join('')}</tbody></table>`;
+  }
+  function run(cmd) {
+    const r = C.apply(s, s.player, cmd); if (!r.ok) return toast(r.err); keep();
+    if (cmd.k === 'attack') { close(); if (r.battle) return fight(); return playNews(r.events); }
+    if (!opt.seen) { opt.seen = true; save.setOpt(opt); }
+    render(); toast(r.text);
+  }
+
+  // ── 창
+  let back = null;
+  function modal(t, body, foot, cls) { if (!$('#modal').innerHTML) back = document.activeElement; $('#modal').innerHTML = `<div class="over"><div class="box ${cls || ''}" role="dialog" aria-modal="true" aria-labelledby="mt"><header><h2 id="mt" tabindex="-1">${t}</h2></header><main>${body}</main><footer>${foot || '<button data-a="close">닫기</button>'}</footer></div></div>`; $('#mt').focus(); }
+  function close() { const had = $('#modal').innerHTML; $('#modal').innerHTML = ''; form = null; if (had && back && document.contains(back)) back.focus(); }
+  function sendForm(k, city, to, pre) {
+    const x = s.cities[city]; form = { k, city, to, t: pre ? pre.t.slice() : x.t.map(v => Math.floor(v * (k === 'move' ? .7 : .8))), o: pre ? pre.officers.slice() : k === 'move' ? [] : SG.ai.warriors(s, city, s.player).slice(0, 3) };
+    drawForm();
+  }
+  function drawForm() {
+    const { k, city, to, t, o } = form, x = s.cities[city], d = s.cities[to], at = k === 'attack', all = SG.ai.warriors(s, city, s.player), dest = C.owned(s, s.player).filter(c => c !== city && C.linked(s, city, c));
+    modal(at ? `${nm(city)} → ${nm(to)} 출진` : `${nm(city)}에서 이동`, `${at ? `<p class="lab">${FACTIONS[d.o].name}의 수비 병력 ${n(sum(d.t))} · 장수 ${C.officersIn(s, to).map(i => OFFICERS[i].name).join(', ') || '없음'} · 성벽이 있어 공격 피해 −20%</p>${mix(d.t)}${tipVs(d.t)}` : `<p class="lab">어디로 보낼까요?</p><div class="pick">${dest.map(c => `<button data-a="dest" data-v="${c}" aria-pressed="${c === to}">${nm(c)}<small>병력 ${n(sum(s.cities[c].t))}${SG.ai.isFront(s, s.player, c) ? ' · 전선' : ''}</small></button>`).join('')}</div>`}
+<p class="lab">${at ? '출전 장수 (3명까지)' : '함께 갈 장수'}</p><div class="pick">${all.map(i => `<button data-a="pick" data-v="${i}" aria-pressed="${o.includes(i)}">${OFFICERS[i].name}<small>통솔 ${OFFICERS[i].lead} · 무력 ${OFFICERS[i].war} · 지력 ${OFFICERS[i].wit}</small></button>`).join('') || '<span class="lab">장수가 없어요.</span>'}</div>
+<p class="lab">데려갈 병력</p>${TYPES.map((y, i) => `<label class="slide"><span>${ico(i)} ${y.name}</span><input type="range" min="0" max="${x.t[i]}" step="1" value="${t[i]}" data-i="${i}" aria-label="${y.name} 병력"><output class="num" id="so${i}"></output></label>`).join('')}
+<div class="cmds three">${at ? '<button data-a="fill" data-v="fit">상성 맞춤</button>' : '<button data-a="fill" data-v="0.5">절반</button>'}<button data-a="fill" data-v="0.8">80%</button><button data-a="fill" data-v="1">모두</button></div><p class="lab" id="rest"></p><div id="odds"></div>`, `<button data-a="close">취소</button><button class="pri" data-a="send">${at ? '출진!' : '보내기'}</button>`);
+    formNums();
+  }
+  function formNums() {
+    const { k, city, to, t, o } = form, x = s.cities[city]; t.forEach((v, i) => { $('#so' + i).textContent = `${n(v)}/${n(x.t[i])}`; });
+    $('#rest').textContent = `보내는 병력 ${n(sum(t))} · ${nm(city)}에 남는 병력 ${n(sum(x.t) - sum(t))}`;
+    if (k !== 'attack') return; cancelAnimationFrame(formNums.r);
+    formNums.r = requestAnimationFrame(() => { if (!form) return; const e = C.check(s, s.player, cmdOf()); if (e) { $('#odds').innerHTML = `<p class="warn" style="margin-top:8px">${esc(e)}</p>`; return; }
+      const b = B.create({ rng: 7 }, C.battleSpec(s, s.player, cmdOf(), 'A')); if (b.end) { $('#odds').innerHTML = '<p class="lab">싸우지 않고 차지할 수 있어요.</p>'; return; }
+      const p = B.forecast(b, 'plan', 100), q = B.forecast(b, 'quick', 100); $('#odds').innerHTML = `<div class="odds"><div>예고를 잘 읽으면<b>승산 ${pc(p.win)}</b>잃는 병력 ${n(p.lo)}~${n(p.hi)}</div><div>빠르게 끝내면<b>승산 ${pc(q.win)}</b>잃는 병력 ${n(q.lo)}~${n(q.hi)}</div></div>`; });
+  }
+  const pc = v => v > .97 ? '97%+' : v < .03 ? '3% 아래' : Math.round(v * 100) + '%';
+  const cmdOf = () => ({ k: form.k, city: form.city, to: form.to, t: form.t.slice(), officers: form.o.slice() });
+  function fill(v) {
+    const x = s.cities[form.city].t; if (v !== 'fit') form.t = x.map(q => Math.floor(q * +v));
+    else { const d = s.cities[form.to].t, m = B.counter(d.indexOf(Math.max(...d))); form.t = x.map((q, i) => Math.floor(q * (i === m ? 1 : .55))); }
+    document.querySelectorAll('#modal input[type=range]').forEach((e, i) => { e.value = form.t[i]; }); formNums();
+  }
+  function giftForm() { const ids = C.officersIn(s, sel).sort((a, b) => s.officers[a].loy - s.officers[b].loy); modal('하사', `<p class="lab">충성이 낮으면 능력을 다 내지 못해요. 금 ${R.cost.gift}을 써서 충성을 10 올려요.</p><div class="pick">${ids.map(i => { const e = C.check(s, s.player, { k: 'gift', city: sel, officer: i }) || ''; return `<button data-a="giveto" data-v="${i}" data-e="${esc(e)}" aria-disabled="${!!e}">${OFFICERS[i].name}<small>충성 ${s.officers[i].loy}</small></button>`; }).join('')}</div>`); }
+  function menu() { modal('메뉴', '<div class="cmds"><button data-a="log">지난 기록</button><button data-a="officers">우리 장수</button><button data-a="help">도움말</button><button data-a="home">처음 화면</button></div><p class="lab">명령·턴·전투마다 자동으로 저장돼요.</p>'); }
+  function logView() { modal('지난 기록', s.log.slice().reverse().map(e => `<p style="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="mut">${C.dateText(e.m)}</span> ${esc(tidy(e.t))}</p>`).join('')); }
+  function help() {
+    modal('도움말', `<ol class="coach"><li>내 성을 눌러 보세요.</li><li>한 달에 명령을 3개 내릴 수 있어요. 성이 6개면 4개, 10개면 5개예요. 같은 성에서 같은 명령은 한 달에 한 번이에요.</li><li>준비가 되면 다음 턴을 누르세요.</li></ol>
+<p class="lab">지도</p><p>굵은 붉은 화살표는 적이 다음 턴에 노리는 우리 성이에요. 병력을 늘리거나, 먼저 치거나, 물러날 수 있어요.</p><p class="lab">전투</p><p>보병은 기병에, 기병은 궁병에, 궁병은 보병에 강해요. 많이 데려온 병종일수록 세고, 같은 병종을 연달아 쓰면 지쳐서 힘이 60%로 줄어요. 적 병력을 30% 아래로 줄이면 이겨요. 여섯 라운드를 버티면 수비가 이겨요.</p>
+<p class="lab">살림</p><p>상업은 금, 농업은 병량이 돼요. 민심이 낮으면 수입이 줄어요. 여섯 번째 성부터는 관리비가 들어요.</p><p class="lab">승리</p><p>열네 성을 모두 차지하면 천하통일이에요. 내 성이 하나도 없으면 져요.</p>`); }
+  function prison() {
+    if (!s.captives.length) { close(); return flow(); } const i = s.captives[0], o = OFFICERS[i];
+    modal(`${tidy(o.name + '을(를)')} 붙잡았어요`, `<p>우리 편이 되어 달라고 설득할까요? 명령은 쓰지 않아요.</p><p class="lab">통솔 ${o.lead} · 무력 ${o.war} · 지력 ${o.wit} · 정치 ${o.gov} · 매력 ${o.charm}</p>`, '<button data-a="free">풀어 주기</button><button class="pri" data-a="hire">설득하기</button>');
+  }
+  function ending() {
+    const w = s.result.win; modal(w ? '천하통일' : '세력 멸망', `<p>${w ? '열네 성에 같은 깃발이 올랐습니다.' : '마지막 성이 함락되었습니다.'}</p><div class="big num"><div>걸린 시간<b>${s.result.month}개월</b></div><div>차지한 성<b>${s.stats.taken}번</b></div><div>이긴 전투<b>${s.stats.won}/${s.stats.fought}</b></div></div><p style="font:700 18px var(--serif)">${esc(tidy(C.chronicle(s)))}</p>`, '<button data-a="close">지도 보기</button><button class="pri" data-a="home">새 게임</button>', 'endc');
+  }
+
+  // ── 다른 세력의 소식: 전체 2초 안, 누르면 넘김
+  let skip = null;
+  async function playNews(ev, quick) {
+    busy = true; $('#battle').hidden = true; keep(); $('#foot').innerHTML = '<button class="pri" data-a="skip">소식 넘기기</button>'; paint();
+    const L = ev.filter(e => e.k !== 'end'), step = Math.min(900, 1900 / Math.max(1, L.length)), box = $('#news');
+    for (const e of L) {
+      box.textContent = tidy(e.t); box.className = 'on' + (e.k === 'take' && (e.af === s.player || e.df === s.player) ? ' big' : '');
+      if (e.k === 'take') { shown[e.city] = e.af; paint(); const p = geo.P[e.city]; $('#art .fx').innerHTML = `<circle class="boom" cx="${p[0]}" cy="${p[1]}" r="20"/>`; }
+      if (skip !== 'all') await new Promise(r => { const t = setTimeout(r, step); skip = () => { clearTimeout(t); r(); }; });
+    }
+    skip = null; box.className = ''; busy = false; if (s) flow();
+  }
+  function endTurn() {
+    if (busy) return; if (s.captives.length) return prison(); sel = null; const r = C.endTurn(s); if (!r.ok) return; playNews(r.events);
+  }
+
+  // ── 전투
+  function invaded() {
+    render(); const b = s.battle, q = B.forecast(b, 'quick');
+    modal(`${FACTIONS[b.af].name}군이 ${nm(b.to)}에 쳐들어왔어요!`, `<p class="lab">적 병력 ${n(sum(b.A))} · ${b.ao.map(i => OFFICERS[i].name).join(', ')}</p>${mix(b.A)}<p class="lab">우리 병력 ${n(sum(b.D))} · ${b.do.map(i => OFFICERS[i].name).join(', ') || '장수 없음'}</p>${mix(b.D)}<p>여섯 라운드를 버티거나 적을 물리치면 성을 지켜요.</p>${quickLine(q)}`, '<button data-a="quickgo">빠르게 결과 보기</button><button class="pri" data-a="defend">직접 지휘</button>');
+  }
+  const quickLine = q => `<p class="lab">빠르게 끝내면 승산 ${pc(q.win)}, 잃는 병력 ${n(q.lo)}~${n(q.hi)}명 정도예요. 직접 지휘할 때보다 조금 불리해요.</p>`;
+  // 병사 그림. 세로 화면은 위아래로, 가로 화면은 좌우로 마주 선다
+  function crowd(t, dir, f, tall) {
+    let g = '', col = 0; const u = 260;
+    for (const k of [0, 1, 2]) {
+      const q = Math.min(24, Math.ceil(t[k] / u)); if (!q) continue;
+      if (tall) { const per = 12, rows = Math.ceil(q / per); for (let i = 0; i < q; i++) { const r = Math.floor(i / per), inRow = Math.min(per, q - r * per), y = dir > 0 ? 196 + (col + r) * 29 : 158 - (col + r) * 29; if (col + r < 6) g += `<use href="#t${k}" x="${180 + (i % per - inRow / 2) * 28 + 2}" y="${y}" width="23" height="23"/>`; } col += rows; }
+      else { for (let i = 0; i < q; i++) { const cx = Math.floor(i / 4) + col, y = 8 + (i % 4) * 21; if (cx < 11) g += `<use href="#t${k}" x="${dir > 0 ? 176 - cx * 17 : 208 + cx * 17}" y="${y + (Math.round(cx) % 2) * 5}" width="15" height="15"/>`; } col += Math.ceil(q / 4) + .35; }
+    }
+    return `<g fill="${FACTIONS[f].color}" color="${FACTIONS[f].color}" stroke="#15120a" stroke-width=".7">${g}</g>`;
+  }
+  function fight() {
+    close(); const b = s.battle, m = B.me(b), e = B.foe(b), mf = m === 'A' ? b.af : b.df, ef = m === 'A' ? b.df : b.af, last = m === 'A' ? b.la : b.ld, used = b[m === 'A' ? 'ta' : 'td'], box = $('#battle'), tall = innerHeight > innerWidth * 1.3;
+    const army = (x, f, ids, z) => `<div class="l">${seal(f)}<span><b>${FACTIONS[f].name}군</b> <span class="mut">${ids.map(i => OFFICERS[i].name).join(', ') || '장수 없음'}</span></span><b class="n num">${n(sum(x))}</b></div><div class="hp" style="${vars(f)}"><i style="width:${sum(x) / z * 100}%"></i></div>`;
+    box.hidden = false;
+    const tell = b.end ? '' : `<div class="tell"><div>${ico(b.q[0])}<span><small>적의 이번 수</small>${TYPES[b.q[0]].name}</span></div><div>${ico(b.q[1])}<span><small>적의 다음 수</small>${TYPES[b.q[1]].name}</span></div></div>`;
+    const arms = TYPES.map((t, i) => { const r = b.end ? 1 : B.match(i, b.q[0]); return `<button class="k${i}" data-a="arm" data-v="${i}">${ico(i)}<b>${t.name} <span class="num">${n(b[m][i])}</span></b><small>${last === i ? '지침 · 힘 60%' : t.tip}</small><em class="${r > 1 ? 'up' : r < 1 ? 'dn' : ''}">${r > 1 ? '▲ 유리' : r < 1 ? '▼ 불리' : '= 비김'}</em></button>`; }).join('');
+    box.innerHTML = `<div class="bh"><div><h2>${nm(b.to)} ${m === 'A' ? '공격' : '수비'}</h2><div class="pips">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < b.round ? 'on' : ''}"></i>`).join('')} ${Math.min(6, b.round + 1)}/6 라운드</div></div>${b.end ? '' : '<button class="quick" data-a="quick">빠르게 결과 보기</button>'}</div>
+<div class="army foe">${army(b[e], ef, e === 'A' ? b.ao : b.do, e === 'A' ? b.a0 : b.d0)}${mix(b[e])}${tell}</div>
+<div id="field"><svg viewBox="${tall ? '0 0 360 372' : '0 0 400 100'}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${crowd(b[m], 1, mf, tall)}${crowd(b[e], -1, ef, tall)}</svg>${fxText || `<div class="say">${b.round ? '' : m === 'A' ? '적을 30% 아래로 줄이면 이겨요' : '여섯 라운드를 버티면 이겨요'}</div>`}</div>
+<div class="army mine">${army(b[m], mf, m === 'A' ? b.ao : b.do, m === 'A' ? b.a0 : b.d0)}</div>
+<div class="ctl">${b.end ? result(b, m) : `<div class="arms">${arms}</div><div class="tacs">${Object.entries(TACTICS).map(([k, t]) => `<button data-a="tac" data-v="${k}" aria-pressed="${tac === k}" aria-disabled="${!!used}" aria-label="${t.name}: ${t.tip}">${t.name}<small>${used ? '이미 썼어요' : k === 'charge' ? '피해 +40%' : k === 'fire' ? '추가로 태움' : '피해 절반'}</small></button>`).join('')}${m === 'A' ? '<button data-a="retreat">후퇴<small>남은 병력 귀환</small></button>' : '<button data-a="quick">빠르게<small>결과 보기</small></button>'}</div>`}</div>`;
+  }
+  function result(b, m) {
+    const w = b.end.win === m, how = { rout: w ? '적이 무너져 달아났어요.' : '우리 군이 무너졌어요.', time: w ? '여섯 라운드를 버텨 냈어요.' : '성을 넘지 못했어요.', retreat: '병력을 이끌고 물러났어요.', empty: '빈 성을 차지했어요.' }[b.end.why];
+    return `<div style="text-align:center;padding:6px"><h2 style="font-size:32px;color:${w ? 'var(--gold)' : '#ef9a86'}">${w ? (m === 'A' ? `${nm(b.to)} 점령!` : '성을 지켰다!') : m === 'A' ? '공격 실패' : `${tidy(nm(b.to) + '을(를)')} 빼앗겼다`}</h2><p>${how}</p><p class="lab">잃은 병력: 우리 ${n((m === 'A' ? b.a0 - sum(b.A) : b.d0 - sum(b.D)))} · 적 ${n((m === 'A' ? b.d0 - sum(b.D) : b.a0 - sum(b.A)))}</p><button class="pri" data-a="done" style="width:100%;min-height:56px;font-size:18px">지도로 돌아가기</button></div>`;
+  }
+  function arm(k) {
+    const b = s.battle; if (!b || b.end) return; const e = B.play(s, b, { type: k, tac }); tac = null; keep();
+    const tall = innerHeight > innerWidth * 1.3;
+    fxText = `<span class="pop" style="${tall ? "left:50%;margin-left:-40px;top:20%" : "right:22%;top:18%"};color:#ffd257">−${n(e.eLost)}</span><span class="pop" style="${tall ? "left:50%;margin-left:-40px;top:68%" : "left:18%;top:18%"};color:#ff9d87">−${n(e.mLost)}</span><div class="say">${TYPES[e.k].name} 대 ${TYPES[e.ek].name}${e.tac ? ` · 우리 ${TACTICS[e.tac].name}` : ''}${e.etac ? ` · 적 ${TACTICS[e.etac].name}` : ''}</div>`;
+    fight(); fxText = '';
+  }
+  function quickAsk() { const b = s.battle; modal('빠르게 결과 보기', quickLine(B.forecast(b, 'quick')), '<button data-a="close">직접 할게요</button><button class="pri" data-a="quickgo">결과 보기</button>'); }
+
+  // ── 입력
+  const act = {
+    lord: v => { lord = v; title(); document.querySelector(`[data-v="${v}"]`).focus(); }, resume: () => { const g = save.load(); if (g.state) { s = g.state; enter(); } },
+    new: () => { if (!lord) return toast('먼저 군주를 골라 주세요.'); const g = save.load(); if (g.state && g.state.phase !== 'over') return modal('새 게임을 시작할까요?', '<p>지금 저장된 게임은 사라져요.</p>', '<button data-a="close">취소</button><button class="pri" data-a="newgo">새로 시작</button>'); start(lord); },
+    newgo: () => start(lord), home: () => { lord = null; title(); }, menu, log: logView, help, close, officers: () => modal('우리 장수', officerTable(C.officersOf(s, s.player), true)),
+    seen: () => { opt.seen = true; save.setOpt(opt); render(); }, unsel: () => { sel = null; render(); }, tab: v => { tab = v; render(); const t = document.querySelector('[role=tab][aria-selected=true]'); if (t) t.focus({ preventScroll: true }); }, end: endTurn, skip: () => { if (typeof skip === 'function') { const f = skip; skip = 'all'; f(); } },
+    do: (v, e) => run(Object.assign({ city: sel }, JSON.parse(e.dataset.cmd))), gift: giftForm, giveto: v => { const c = sel; close(); run({ k: 'gift', city: c, officer: v }); },
+    suggest: () => { const r = SG.ai.suggest(s); if (!r) return; if (r.k === 'attack' || r.k === 'move') return sendForm(r.k, r.city, r.to, r); const { why, ...c } = r; run(c); },
+    move: () => { if (s.left[s.player] < 1) return toast('이번 달 명령을 다 썼어요.'); if (s.cities[sel].used.includes('move')) return toast('이 성에서 이번 달에 이미 했어요.'); const d = C.owned(s, s.player).filter(c => c !== sel && C.linked(s, sel, c)); if (!d.length) return toast('이어진 내 성이 없어요.'); sendForm('move', sel, d.find(c => SG.ai.isFront(s, s.player, c)) || d[0]); },
+    attack: (v, e) => { if (s.left[s.player] < 1) return toast('이번 달 명령을 다 썼어요.'); if (s.cities[v].used.includes('attack')) return toast('이 성에서 이번 달에 이미 출진했어요.'); sendForm('attack', v, e.dataset.to); },
+    dest: v => { form.to = v; reform(); }, pick: v => { const i = form.o.indexOf(v); if (i >= 0) form.o.splice(i, 1); else if (form.k === 'attack' && form.o.length >= 3) return toast('장수는 3명까지 나갈 수 있어요.'); else form.o.push(v); reform(); }, fill,
+    send: () => { const c = cmdOf(), e = C.check(s, s.player, c); if (e) return toast(e); close(); run(c); },
+    defend: fight, arm: v => arm(+v), tac: v => { tac = tac === v ? null : v; fight(); if (tac) toast(`${TACTICS[v].name}: ${TACTICS[v].tip}. 이제 병종을 고르세요.`); }, retreat: () => modal('후퇴할까요?', '<p>남은 병력과 장수가 출발한 성으로 돌아가요.</p>', '<button data-a="close">계속 싸우기</button><button class="pri" data-a="retreatgo">후퇴</button>'), retreatgo: () => { B.retreat(s.battle); keep(); fight(); },
+    quick: quickAsk, quickgo: () => { B.auto(s, s.battle, 'quick'); keep(); fight(); }, done: () => { const ev = C.finish(s); if (s.phase === 'ai') ev.push(...C.advance(s)); tac = null; playNews(ev); },
+    hire: () => { const r = C.captive(s, s.captives[0], true); keep(); toast(r.text); prison(); }, free: () => { const r = C.captive(s, s.captives[0], false); keep(); toast(r.text); prison(); }
+  };
+  function reform() { const m = $('#modal main'), y = m.scrollTop, f = document.activeElement && document.activeElement.dataset.v; const keepBack = back; drawForm(); back = keepBack; $('#modal main').scrollTop = y; const e = f && $(`#modal [data-v="${f}"]`); if (e) e.focus({ preventScroll: true }); }
+  function choose(c) { if (busy || s.battle) return; if (!opt.seen && mine(c)) { opt.seen = true; save.setOpt(opt); } sel = c; render(); $('#body').scrollTop = 0; }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (b) { if (b.dataset.e) return toast(b.dataset.e); if (b.getAttribute('aria-disabled') === 'true' && b.dataset.a !== 'new') return toast('지금은 쓸 수 없어요.'); const f = act[b.dataset.a]; if (f) f(b.dataset.v, b); return; }
+    if (e.target.closest('#news') && typeof skip === 'function') return act.skip();
+    const c = e.target.closest('[data-city]'); if (c && s) choose(c.dataset.city);
+  });
+  document.addEventListener('input', e => { if (form && e.target.dataset.i) { form.t[+e.target.dataset.i] = +e.target.value; formNums(); } });
+  document.addEventListener('keydown', e => {
+    const c = e.target.closest && e.target.closest('[data-city]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return choose(c.dataset.city); }
+    const box = $('#modal .box'); if (!box) return;
+    if (e.key === 'Escape' && $('#modal [data-a=close]')) return close();
+    if (e.key === 'Tab') { const f = [...box.querySelectorAll('button,input')], a = document.activeElement, i = f.indexOf(a); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+  });
+  new ResizeObserver(() => { if (s && !$('#game').hidden) { layout(); } }).observe($('#map'));
+  SG.ui = { get state() { return s; }, get busy() { return busy; } };
+  title();
+})(globalThis.SG = globalThis.SG || {});
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
+</body>
+</html>
