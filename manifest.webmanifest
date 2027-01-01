@@ -3,7 +3,7 @@
   "name": "삼국지 땅따먹기",
   "short_name": "땅따먹기",
   "lang": "ko",
-  "description": "한 달에 명령 몇 개로 열네 성을 다투는 턴제 전략 게임",
+  "description": "한 달에 명령 몇 개로 서른두 성을 다투는 턴제 전략 게임",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
